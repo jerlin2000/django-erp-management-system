@@ -71,7 +71,11 @@ th { background: #2563eb; }
 <header>
 <h1>{% translate "ERP Management System" %}</h1>
 <p>{% translate "Inventory Management Dashboard" %}</p>
+{% if public_demo %}
+<p><strong>Read-only demo</strong> · Sample inventory only</p>
+{% else %}
 <a href="{% url 'admin:index' %}">{% translate "Admin Panel" %}</a>
+{% endif %}
 <form class="language-picker" action="{% url 'set_language' %}" method="post">
     {% csrf_token %}
     <input name="next" type="hidden" value="{% url 'dashboard' %}">
@@ -96,7 +100,7 @@ th { background: #2563eb; }
 </div>
 </div>
 <h2>{% translate "Inventory Overview" %}</h2>
-<table>
+<div style="overflow-x:auto"><table>
 <thead>
 <tr>
 <th>SKU</th>
@@ -127,7 +131,7 @@ th { background: #2563eb; }
 </tr>
 {% endfor %}
 </tbody>
-</table>
+</table></div>
 </main>
 </body>
 </html>
