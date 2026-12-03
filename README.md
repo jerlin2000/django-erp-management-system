@@ -7,6 +7,8 @@ An AI-assisted educational ERP project built using Python and Django.
 - Purchase and sales tracking
 - Staff authentication
 - Inventory dashboard
+- Search products and transactions by SKU or product name in the staff admin.
+- Filter transactions by type and date, and sort products by available stock.
 
 ## Dashboard languages
 
@@ -26,11 +28,13 @@ commit the updated `.mo` catalog so the new text is available at runtime.
 ## Installation
 ```bash
 pip install -r requirements.txt
-python manage.py makemigrations
 python manage.py migrate
 python manage.py createsuperuser
 python manage.py runserver
 ```
 
-## Project Status
-Development prototype. Runtime testing pending.
+Existing installations that created the same tables before migrations were
+committed should verify that their schema matches the initial migration, then
+run `python manage.py migrate --fake-initial`.
+
+Run the Django test suite with `python manage.py test`.
