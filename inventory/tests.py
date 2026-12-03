@@ -64,3 +64,29 @@ class InventoryAdminTests(TestCase):
         )
         self.assertEqual(page.status_code, 200)
         self.assertEqual([row.kind for row in page.context["cl"].result_list], ["sale"])
+
+
+class DashboardFilterTests(TestCase):
+    def test_filters_stock_after_sales_and_keeps_total_count(self):
+        staff = get_user_model().objects.create_user(username="staff", is_staff=True)
+        products = [
+            Product.objects.create(sku="A-111", name="Widget", opening_stock=11),
+            Product.objects.create(sku="A-222", name="Widget Pro", opening_stock=11),
+            Product.objects.create(sku="B-333", name="Stand", opening_stock=0),
+        ]
+        Transaction.objects.create(product=products[1], kind="sale", quantity=1, unit_price=1)
+        self.client.force_login(staff)
+
+        for filters, expected in [
+            ({"q": "widget", "status": "low-stock"}, [("A-222", 10)]),
+            ({"q": "A-111", "status": "in-stock"}, [("A-111", 11)]),
+            ({"status": "out-of-stock"}, [("B-333", 0)]),
+            ({"q": "missing"}, []),
+        ]:
+            with self.subTest(filters=filters):
+                response = self.client.get(reverse("dashboard"), filters)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(
+                    [(item.sku, stock) for item, stock in response.context["rows"]], expected
+                )
+                self.assertEqual(response.context["total_products"], 3)
