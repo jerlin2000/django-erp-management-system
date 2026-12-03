@@ -1,10 +1,26 @@
-from django.db import models
 from django.core.validators import MinValueValidator
+from django.db import models
+from django.db.models import F, Q, Sum
+
+
+class ProductQuerySet(models.QuerySet):
+    def with_available_stock(self):
+        return self.annotate(
+            purchased=Sum("transaction__quantity", filter=Q(transaction__kind="purchase"), default=0),
+            sold=Sum("transaction__quantity", filter=Q(transaction__kind="sale"), default=0),
+        ).annotate(available_stock=F("opening_stock") + F("purchased") - F("sold"))
+
+
 class Product(models.Model):
     sku = models.CharField(max_length=40, unique=True)
     name = models.CharField(max_length=150)
     opening_stock = models.PositiveIntegerField(default=0)
-    def __str__(self): return self.name
+    objects = ProductQuerySet.as_manager()
+
+    def __str__(self):
+        return self.name
+
+
 class Transaction(models.Model):
     product = models.ForeignKey(Product,on_delete=models.PROTECT)
     kind = models.CharField(max_length=8,choices=[('purchase','Purchase'),('sale','Sale')])

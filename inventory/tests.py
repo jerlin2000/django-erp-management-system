@@ -3,7 +3,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Product
+from .models import Product, Transaction
 
 
 class DashboardLanguageTests(TestCase):
@@ -42,3 +42,25 @@ class DashboardLanguageTests(TestCase):
         page = self.client.post(switch, {"language": "en", "next": dashboard}, follow=True)
         self.assertContains(page, '<html lang="en" dir="ltr">')
         self.assertContains(page, "Low Stock")
+
+
+class InventoryAdminTests(TestCase):
+    def test_admin_search_displays_stock_from_purchases_and_sales(self):
+        staff = get_user_model().objects.create_superuser(username="inventory-admin")
+        widget = Product.objects.create(sku="ABC-123", name="Widget", opening_stock=8)
+        Product.objects.create(sku="XYZ-789", name="Unrelated product")
+        Transaction.objects.create(product=widget, kind="purchase", quantity=4, unit_price=5)
+        Transaction.objects.create(product=widget, kind="sale", quantity=3, unit_price=6)
+        self.client.force_login(staff)
+
+        page = self.client.get(reverse("admin:inventory_product_changelist"), {"q": "ABC-123"})
+        self.assertEqual(page.status_code, 200)
+        products = list(page.context["cl"].result_list)
+        self.assertEqual([(p.sku, p.available_stock) for p in products], [("ABC-123", 9)])
+
+        page = self.client.get(
+            reverse("admin:inventory_transaction_changelist"),
+            {"q": "ABC-123", "kind__exact": "sale"},
+        )
+        self.assertEqual(page.status_code, 200)
+        self.assertEqual([row.kind for row in page.context["cl"].result_list], ["sale"])
