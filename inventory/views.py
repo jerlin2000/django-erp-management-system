@@ -5,7 +5,7 @@ from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
@@ -13,10 +13,9 @@ from django.views.decorators.http import require_GET, require_http_methods
 from .forms import TransactionForm
 from .models import Product, Transaction
 
-LOW_STOCK_LIMIT = 10
 STOCK_FILTERS = {
-    "in-stock": {"available_stock__gt": LOW_STOCK_LIMIT},
-    "low-stock": {"available_stock__gt": 0, "available_stock__lte": LOW_STOCK_LIMIT},
+    "in-stock": {"available_stock__gt": F("reorder_point")},
+    "low-stock": {"available_stock__gt": 0, "available_stock__lte": F("reorder_point")},
     "out-of-stock": {"available_stock__lte": 0},
 }
 
@@ -46,9 +45,41 @@ def dashboard(request):
         "rows": rows,
         "query": query,
         "stock_status": status,
-        "low_stock_limit": LOW_STOCK_LIMIT,
+        "reorder_count": Product.objects.with_available_stock().filter(
+            available_stock__lte=F("reorder_point")
+        ).count(),
         "total_products": Product.objects.count() if query or status else page.paginator.count,
     })
+
+
+@staff_member_required
+@require_GET
+def replenishment(request):
+    products = (
+        Product.objects.with_available_stock()
+        .filter(available_stock__lte=F("reorder_point"))
+        .annotate(order_quantity=F("target_stock") - F("available_stock"))
+        .order_by("available_stock", "sku")
+    )
+    if request.GET.get("format") == "csv":
+        response = csv_download("replenishment.csv")
+        writer = csv.writer(response)
+        writer.writerow(["SKU", "Product", "Available stock", "Reorder point", "Target stock", "Suggested quantity"])
+        for product in products.iterator():
+            writer.writerow([
+                csv_text(product.sku), csv_text(product.name), product.available_stock,
+                product.reorder_point, product.target_stock, product.order_quantity,
+            ])
+        return response
+    page = Paginator(products, 25).get_page(request.GET.get("page"))
+    return render(request, "inventory/replenishment.html", {"page": page})
+
+
+def csv_download(filename):
+    response = HttpResponse(content_type="text/csv; charset=utf-8")
+    response["Content-Disposition"] = f'attachment; filename="{filename}"'
+    response["Cache-Control"] = "private, no-store"
+    return response
 
 
 def csv_text(value):
@@ -61,9 +92,7 @@ def csv_text(value):
 @require_GET
 def export_inventory(request):
     products, _, _ = inventory_selection(request.GET)
-    response = HttpResponse(content_type="text/csv; charset=utf-8")
-    response["Content-Disposition"] = 'attachment; filename="inventory.csv"'
-    response["Cache-Control"] = "private, no-store"
+    response = csv_download("inventory.csv")
     writer = csv.writer(response)
     writer.writerow(["SKU", "Product", "Opening stock", "Purchased", "Sold", "Available stock"])
     for product in products.iterator():
