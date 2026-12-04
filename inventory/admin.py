@@ -7,7 +7,7 @@ from .models import Product, Transaction
 
 @admin.register(Product)
 class ProductAdmin(admin.ModelAdmin):
-    list_display = ("sku", "name", "opening_stock", "available_stock")
+    list_display = ("sku", "name", "opening_stock", "available_stock", "reorder_point", "target_stock")
     search_fields = ("sku", "name")
     ordering = ("sku",)
 

@@ -7,8 +7,8 @@
 <h2>{{ total_products }}</h2>
 </div>
 <div class="card">
-{% translate "System Status" %}
-<h2 class="good">{% translate "Online" %}</h2>
+<a href="{% url 'replenishment' %}">{% translate "Products to reorder" %}</a>
+<h2>{{ reorder_count }}</h2>
 </div>
 </div>
 <h2>{% translate "Inventory Overview" %}</h2>
@@ -44,7 +44,7 @@
 <td>{{ product.name }}</td>
 <td>{{ stock }}</td>
 <td>
-{% if stock > low_stock_limit %}
+{% if stock > product.reorder_point %}
 <span class="good">{% translate "In Stock" %}</span>
 {% elif stock > 0 %}
 <span class="low">{% translate "Low Stock" %}</span>

@@ -16,7 +16,21 @@ class Product(models.Model):
     sku = models.CharField(max_length=40, unique=True)
     name = models.CharField(max_length=150)
     opening_stock = models.PositiveIntegerField(default=0)
+    reorder_point = models.PositiveIntegerField(default=10)
+    target_stock = models.PositiveIntegerField(
+        null=True, blank=True,
+        help_text=_("Set the desired stock level after replenishment."),
+    )
     objects = ProductQuerySet.as_manager()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=Q(target_stock__isnull=True) | Q(target_stock__gt=F("reorder_point")),
+                name="inventory_target_above_reorder_point",
+                violation_error_message=_("Target stock must be greater than the reorder point."),
+            ),
+        ]
 
     def __str__(self):
         return self.name

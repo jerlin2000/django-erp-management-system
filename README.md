@@ -52,3 +52,12 @@ dashboard. The history can be searched by product and filtered by movement
 type. New sales submitted through this screen or Django admin are rejected
 when they exceed available stock. Historical admin edits and deletions retain
 their existing behavior.
+
+## Replenishment planning
+
+Set each product's reorder point and optional target stock in Django admin.
+The default reorder point is 10 units. The target must be higher than the
+reorder point. Open **Products to reorder** on the dashboard to see products
+at or below their thresholds, ordered by available stock. Suggested quantity
+is target stock minus available stock. Products without targets are listed
+with a blank suggestion. Download the full list as CSV for purchasing.

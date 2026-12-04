@@ -159,3 +159,44 @@ class InventoryWorkflowTests(TestCase):
         self.assertEqual(len(rows), 28)
         self.assertEqual(rows[1], ["'=ITEM", "Widget", "2", "0", "0", "2"])
         self.assertNotIn("OTHER", export.content.decode())
+
+
+class ReplenishmentTests(TestCase):
+    def setUp(self):
+        self.staff = get_user_model().objects.create_user(username="planner", is_staff=True)
+
+    def test_replenishment_uses_custom_thresholds_and_actual_stock(self):
+        widget = Product.objects.create(
+            sku="W-1", name="Widget", opening_stock=18, reorder_point=15, target_stock=25,
+        )
+        Transaction.objects.create(product=widget, kind="sale", quantity=3, unit_price=1)
+        Product.objects.create(sku="S-1", name="Stand", opening_stock=9, reorder_point=5)
+        Product.objects.create(sku="C-1", name="Cable", opening_stock=0)
+        url = reverse("replenishment")
+        self.assertEqual(self.client.get(url, {"format": "csv"}).status_code, 302)
+        self.client.force_login(self.staff)
+
+        dashboard = self.client.get(reverse("dashboard"), {"status": "low-stock"})
+        self.assertEqual(dashboard.context["reorder_count"], 2)
+        self.assertEqual([(p.sku, stock) for p, stock in dashboard.context["rows"]], [("W-1", 15)])
+        page = self.client.get(url)
+        self.assertContains(page, "Target needed")
+        self.assertNotContains(page, "S-1")
+        rows = list(csv.reader(StringIO(self.client.get(url, {"format": "csv"}).content.decode())))
+        self.assertEqual(rows[1:], [
+            ["C-1", "Cable", "0", "10", "", ""],
+            ["W-1", "Widget", "15", "15", "25", "10"],
+        ])
+
+        Transaction.objects.create(product=widget, kind="purchase", quantity=10, unit_price=1)
+        self.assertNotContains(self.client.get(url), "W-1")
+
+    def test_admin_rejects_target_at_reorder_point(self):
+        user = get_user_model().objects.create_superuser(username="planner-admin")
+        self.client.force_login(user)
+        response = self.client.post(reverse("admin:inventory_product_add"), {
+            "sku": "BAD", "name": "Invalid", "opening_stock": 0,
+            "reorder_point": 12, "target_stock": 12,
+        })
+        self.assertContains(response, "Target stock must be greater than the reorder point.")
+        self.assertFalse(Product.objects.filter(sku="BAD").exists())
