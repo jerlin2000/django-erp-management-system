@@ -57,14 +57,22 @@ th, td {
 th { background: #2563eb; }
 .good { color: #4ade80; }
 .low { color: #fbbf24; }
-.language-picker {
+.table-wrap { overflow-x: auto; }
+.language-picker, .inventory-filters {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     margin-top: 16px;
 }
-.language-picker select, .language-picker button { font: inherit; padding: 6px; }
+.language-picker select, .language-picker button,
+.inventory-filters input, .inventory-filters select, .inventory-filters button {
+    font: inherit;
+    padding: 6px;
+    max-width: 100%;
+}
+.inventory-filters { margin-bottom: 16px; }
+.inventory-filters label { display: grid; gap: 4px; }
 </style>
 </head>
 <body>
@@ -74,7 +82,7 @@ th { background: #2563eb; }
 <a href="{% url 'admin:index' %}">{% translate "Admin Panel" %}</a>
 <form class="language-picker" action="{% url 'set_language' %}" method="post">
     {% csrf_token %}
-    <input name="next" type="hidden" value="{% url 'dashboard' %}">
+    <input name="next" type="hidden" value="{{ request.get_full_path }}">
     <label for="language">{% translate "Language" %}</label>
     <select id="language" name="language">
         {% for code, name in languages %}
@@ -88,7 +96,7 @@ th { background: #2563eb; }
 <div class="cards">
 <div class="card">
 {% translate "Total Products" %}
-<h2>{{ rows|length }}</h2>
+<h2>{{ total_products }}</h2>
 </div>
 <div class="card">
 {% translate "System Status" %}
@@ -96,6 +104,21 @@ th { background: #2563eb; }
 </div>
 </div>
 <h2>{% translate "Inventory Overview" %}</h2>
+<form class="inventory-filters" method="get" action="{% url 'dashboard' %}">
+    <label>{% translate "Search" %}
+        <input type="search" name="q" value="{{ query }}">
+    </label>
+    <label>{% translate "Status" %}
+        <select name="status">
+            <option value="">{% translate "All" %}</option>
+            <option value="in-stock"{% if stock_status == "in-stock" %} selected{% endif %}>{% translate "In Stock" %}</option>
+            <option value="low-stock"{% if stock_status == "low-stock" %} selected{% endif %}>{% translate "Low Stock" %}</option>
+            <option value="out-of-stock"{% if stock_status == "out-of-stock" %} selected{% endif %}>{% translate "Out of Stock" %}</option>
+        </select>
+    </label>
+    <button type="submit">{% translate "Apply" %}</button>
+</form>
+<div class="table-wrap">
 <table>
 <thead>
 <tr>
@@ -112,7 +135,7 @@ th { background: #2563eb; }
 <td>{{ product.name }}</td>
 <td>{{ stock }}</td>
 <td>
-{% if stock > 10 %}
+{% if stock > low_stock_limit %}
 <span class="good">{% translate "In Stock" %}</span>
 {% elif stock > 0 %}
 <span class="low">{% translate "Low Stock" %}</span>
@@ -128,6 +151,7 @@ th { background: #2563eb; }
 {% endfor %}
 </tbody>
 </table>
+</div>
 </main>
 </body>
 </html>
