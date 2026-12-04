@@ -1,0 +1,58 @@
+{% extends "inventory/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Stock movements" %}{% endblock %}
+{% block content %}
+{% if form %}
+<section class="card movement-form" aria-labelledby="movement-heading">
+    <h2 id="movement-heading">{% translate "Record a purchase or sale" %}</h2>
+    <form method="post" action="{% url 'movements' %}">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button type="submit">{% translate "Save" %}</button>
+    </form>
+</section>
+{% endif %}
+<h2>{% translate "Recent transactions" %}</h2>
+<form class="inventory-filters" method="get" action="{% url 'movements' %}">
+    <label>{% translate "Search" %}
+        <input type="search" name="q" value="{{ query }}">
+    </label>
+    <label>{% translate "Type" %}
+        <select name="kind">
+            <option value="">{% translate "All" %}</option>
+            <option value="purchase"{% if kind == "purchase" %} selected{% endif %}>{% translate "Purchase" %}</option>
+            <option value="sale"{% if kind == "sale" %} selected{% endif %}>{% translate "Sale" %}</option>
+        </select>
+    </label>
+    <button type="submit">{% translate "Apply" %}</button>
+</form>
+<div class="table-wrap">
+<table>
+    <thead>
+        <tr>
+            <th scope="col">{% translate "Date" %}</th>
+            <th scope="col">SKU</th>
+            <th scope="col">{% translate "Product" %}</th>
+            <th scope="col">{% translate "Type" %}</th>
+            <th scope="col">{% translate "Quantity" %}</th>
+            <th scope="col">{% translate "Unit price" %}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for entry in page %}
+        <tr>
+            <td>{{ entry.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
+            <td>{{ entry.product.sku }}</td>
+            <td>{{ entry.product.name }}</td>
+            <td>{{ entry.get_kind_display }}</td>
+            <td>{{ entry.quantity }}</td>
+            <td>{{ entry.unit_price }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6">{% translate "No transactions yet" %}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% include "inventory/pagination.html" %}
+{% endblock %}

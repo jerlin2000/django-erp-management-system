@@ -1,5 +1,9 @@
+import csv
+from io import StringIO
+
 from django.conf import settings
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
 
@@ -90,3 +94,68 @@ class DashboardFilterTests(TestCase):
                     [(item.sku, stock) for item, stock in response.context["rows"]], expected
                 )
                 self.assertEqual(response.context["total_products"], 3)
+
+
+class InventoryWorkflowTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.staff = get_user_model().objects.create_user(username="clerk", is_staff=True)
+        cls.product = Product.objects.create(sku="=ITEM", name="Widget", opening_stock=2)
+
+    def grant(self, *permissions):
+        self.staff.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="inventory", codename__in=permissions,
+        ))
+        self.client.force_login(self.staff)
+
+    def test_movement_permissions_and_stock_validation(self):
+        route = reverse("movements")
+        sale = {"product": self.product.pk, "kind": "sale", "quantity": 3, "unit_price": "1.00"}
+        self.client.force_login(self.staff)
+        self.assertEqual(self.client.get(route).status_code, 403)
+
+        self.grant("view_transaction")
+        self.assertNotContains(self.client.get(route), "Record a purchase or sale")
+        self.assertEqual(self.client.post(route, sale).status_code, 403)
+
+        self.grant("add_transaction")
+        rejected = self.client.post(route, sale)
+        self.assertFormError(rejected.context["form"], "quantity", "Only 2 units are available.")
+        self.assertFalse(Transaction.objects.exists())
+        self.assertRedirects(self.client.post(route, {**sale, "kind": "purchase"}), route)
+        self.assertRedirects(self.client.post(route, sale), route)
+
+        history = self.client.get(route, {"q": "widget", "kind": "sale"}).context["page"]
+        self.assertEqual([entry.kind for entry in history], ["sale"])
+        self.assertEqual(Product.objects.with_available_stock().get().available_stock, 2)
+
+    def test_admin_add_checks_available_stock(self):
+        admin = get_user_model().objects.create_superuser(username="stock-admin")
+        self.client.force_login(admin)
+        response = self.client.post(reverse("admin:inventory_transaction_add"), {
+            "product": self.product.pk, "kind": "sale", "quantity": 3, "unit_price": "1.00",
+        })
+        self.assertContains(response, "Only 2 units are available.")
+        self.assertFalse(Transaction.objects.exists())
+
+    def test_inventory_export_matches_filters_across_pages(self):
+        Product.objects.bulk_create([
+            Product(sku=f"ITEM-{index:02}", name="Widget", opening_stock=5)
+            for index in range(26)
+        ])
+        Product.objects.create(sku="OTHER", name="Stapler", opening_stock=12)
+        filters = {"q": "widget", "status": "low-stock", "page": 2}
+        route = reverse("inventory_export")
+        self.assertEqual(self.client.get(route).status_code, 302)
+        self.client.force_login(self.staff)
+
+        dashboard = self.client.get(reverse("dashboard"), filters)
+        self.assertEqual(len(dashboard.context["rows"]), 2)
+        self.assertEqual(dashboard.context["total_products"], 28)
+
+        export = self.client.get(route, filters)
+        self.assertEqual(export["Content-Disposition"], 'attachment; filename="inventory.csv"')
+        rows = list(csv.reader(StringIO(export.content.decode())))
+        self.assertEqual(len(rows), 28)
+        self.assertEqual(rows[1], ["'=ITEM", "Widget", "2", "0", "0", "2"])
+        self.assertNotIn("OTHER", export.content.decode())

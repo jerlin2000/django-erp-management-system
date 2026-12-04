@@ -1,6 +1,7 @@
 from django.core.validators import MinValueValidator
 from django.db import models
 from django.db.models import F, Q, Sum
+from django.utils.translation import gettext_lazy as _
 
 
 class ProductQuerySet(models.QuerySet):
@@ -23,7 +24,7 @@ class Product(models.Model):
 
 class Transaction(models.Model):
     product = models.ForeignKey(Product,on_delete=models.PROTECT)
-    kind = models.CharField(max_length=8,choices=[('purchase','Purchase'),('sale','Sale')])
+    kind = models.CharField(max_length=8, choices=[("purchase", _("Purchase")), ("sale", _("Sale"))])
     quantity = models.PositiveIntegerField(validators=[MinValueValidator(1)])
     unit_price = models.DecimalField(max_digits=12,decimal_places=2,validators=[MinValueValidator(0)])
     created_at = models.DateTimeField(auto_now_add=True)

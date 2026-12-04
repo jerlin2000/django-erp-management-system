@@ -1,6 +1,7 @@
 from django.contrib import admin
 from django.utils.translation import gettext_lazy as _
 
+from .forms import TransactionForm
 from .models import Product, Transaction
 
 
@@ -20,6 +21,7 @@ class ProductAdmin(admin.ModelAdmin):
 
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
+    form = TransactionForm
     list_display = ("product", "kind", "quantity", "unit_price", "created_at")
     list_filter = ("kind", "created_at")
     search_fields = ("product__sku", "product__name")

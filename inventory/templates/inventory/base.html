@@ -1,0 +1,122 @@
+{% load i18n %}
+<!DOCTYPE html>
+{% get_current_language as language_code %}
+{% get_current_language_bidi as language_bidi %}
+{% get_available_languages as languages %}
+<html lang="{{ language_code }}" dir="{% if language_bidi %}rtl{% else %}ltr{% endif %}">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}{% translate "Inventory Overview" %}{% endblock %} · ERP</title>
+<style>
+* { box-sizing: border-box; }
+body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: #f8fafc;
+}
+header {
+    background: #1e293b;
+    padding: 24px;
+    border-bottom: 1px solid #334155;
+}
+main { padding: 24px; max-width: 1440px; margin-inline: auto; }
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit,minmax(150px,1fr));
+    gap: 16px;
+    margin-bottom: 24px;
+}
+.card {
+    background: #1e293b;
+    padding: 24px;
+    border-radius: 14px;
+    border: 1px solid #334155;
+}
+h1 { margin: 0; }
+h2 { color: #38bdf8; }
+a {
+    display: inline-block;
+    background: #2563eb;
+    color: white;
+    padding: 12px 20px;
+    border-radius: 8px;
+    text-decoration: none;
+}
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #1e293b;
+}
+th, td {
+    padding: 15px;
+    text-align: start;
+    border-bottom: 1px solid #334155;
+}
+th { background: #2563eb; }
+.good { color: #4ade80; }
+.low { color: #fbbf24; }
+.table-wrap { overflow-x: auto; }
+.language-picker, .inventory-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+.language-picker select, .language-picker button,
+.inventory-filters input, .inventory-filters select, .inventory-filters button {
+    font: inherit;
+    padding: 6px;
+    max-width: 100%;
+}
+.inventory-filters { margin-bottom: 16px; }
+.inventory-filters label { display: grid; gap: 4px; }
+
+.toolbar, .pagination { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.pagination { margin-top: 16px; }
+.movement-form { max-width: 38rem; }
+.movement-form input, .movement-form select {
+    width: 100%;
+    padding: 8px;
+    margin-top: 4px;
+    font: inherit;
+}
+.movement-form button { font: inherit; padding: 8px 14px; }
+.movement-form label { display: block; }
+.errorlist { color: #fecaca; }
+@media (max-width: 600px) {
+    header, main { padding: 16px; }
+    th, td { padding: 10px; }
+}
+</style>
+</head>
+<body>
+<header>
+<h1>{% translate "ERP Management System" %}</h1>
+<p>{% translate "Inventory Management Dashboard" %}</p>
+<nav class="toolbar">
+<a href="{% url 'dashboard' %}">{% translate "Inventory Overview" %}</a>
+{% if perms.inventory.view_transaction %}
+<a href="{% url 'movements' %}">{% translate "Stock movements" %}</a>
+{% endif %}
+<a href="{% url 'admin:index' %}">{% translate "Admin Panel" %}</a>
+</nav>
+<form class="language-picker" action="{% url 'set_language' %}" method="post">
+    {% csrf_token %}
+    <input name="next" type="hidden" value="{{ request.get_full_path }}">
+    <label for="language">{% translate "Language" %}</label>
+    <select id="language" name="language">
+        {% for code, name in languages %}
+            <option value="{{ code }}" lang="{{ code }}"{% if code == language_code %} selected{% endif %}>{{ name }}</option>
+        {% endfor %}
+    </select>
+    <button type="submit">{% translate "Apply" %}</button>
+</form>
+</header>
+<main>
+{% block content %}{% endblock %}
+</main>
+</body>
+</html>
