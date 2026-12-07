@@ -5,9 +5,9 @@ from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import F, Q
+from django.db.models import Case, F, IntegerField, Q, Sum, When, Window
 from django.http import HttpResponse
-from django.shortcuts import redirect, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .forms import TransactionForm
@@ -131,3 +131,23 @@ def movements(request):
     return render(request, "inventory/movements.html", {
         "form": form, "page": page, "query": query, "kind": kind,
     })
+
+
+@staff_member_required
+@permission_required("inventory.view_transaction", raise_exception=True)
+@require_GET
+def stock_ledger(request, product_id):
+    product = get_object_or_404(Product.objects.with_available_stock(), pk=product_id)
+    change = Case(
+        When(kind="purchase", then=F("quantity")),
+        When(kind="sale", then=-F("quantity")),
+        default=0,
+        output_field=IntegerField(),
+    )
+    entries = product.transaction_set.annotate(
+        balance=F("product__opening_stock") + Window(
+            expression=Sum(change), order_by=["created_at", "pk"],
+        ),
+    ).order_by("-created_at", "-pk")
+    page = Paginator(entries, 25).get_page(request.GET.get("page"))
+    return render(request, "inventory/stock_ledger.html", {"product": product, "page": page})

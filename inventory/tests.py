@@ -200,3 +200,42 @@ class ReplenishmentTests(TestCase):
         })
         self.assertContains(response, "Target stock must be greater than the reorder point.")
         self.assertFalse(Product.objects.filter(sku="BAD").exists())
+
+
+class StockLedgerTests(TestCase):
+    def setUp(self):
+        self.staff = get_user_model().objects.create_user(username="ledger", is_staff=True)
+        self.product = Product.objects.create(sku="L-1", name="Cable", opening_stock=5)
+        self.url = reverse("stock_ledger", args=[self.product.pk])
+        self.client.force_login(self.staff)
+
+    def grant_view(self):
+        self.staff.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+
+    def test_permission_controls_links_and_direct_access(self):
+        self.assertNotContains(self.client.get(reverse("dashboard")), self.url)
+        self.assertEqual(self.client.get(self.url).status_code, 403)
+        self.grant_view()
+        for route in ["dashboard", "replenishment"]:
+            self.assertContains(self.client.get(reverse(route)), self.url)
+        self.assertContains(self.client.get(self.url), "No transactions yet")
+        self.assertEqual(self.client.get(reverse("stock_ledger", args=[999])).status_code, 404)
+
+    def test_running_balance_spans_pages_and_orders_tied_movements(self):
+        self.grant_view()
+        purchases = [Transaction(product=self.product, kind="purchase", quantity=2, unit_price=1)
+                     for _ in range(25)]
+        Transaction.objects.bulk_create(purchases)
+        sale = Transaction.objects.create(product=self.product, kind="sale", quantity=3, unit_price=1)
+        Transaction.objects.filter(product=self.product).update(created_at=sale.created_at)
+        other = Product.objects.create(sku="L-2", name="Cable")
+        Transaction.objects.create(product=other, kind="purchase", quantity=100, unit_price=1)
+
+        response = self.client.get(self.url)
+        self.assertEqual(response.context["product"].available_stock, 52)
+        rows = list(response.context["page"])
+        self.assertEqual([row.balance for row in rows], [52, *range(55, 8, -2)])
+        older = self.client.get(self.url, {"page": 2}).context["page"]
+        self.assertEqual([row.balance for row in older], [7])
