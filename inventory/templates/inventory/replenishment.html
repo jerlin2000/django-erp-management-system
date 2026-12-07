@@ -20,7 +20,13 @@
     <tbody>
     {% for product in page %}
         <tr>
-            <td>{{ product.sku }}</td>
+            <td>
+    {% if perms.inventory.view_transaction %}
+        <a href="{% url 'stock_ledger' product.pk %}">{{ product.sku }}</a>
+    {% else %}
+        {{ product.sku }}
+    {% endif %}
+</td>
             <td>{% if perms.inventory.change_product %}<a href="{% url 'admin:inventory_product_change' product.pk %}">{{ product.name }}</a>{% else %}{{ product.name }}{% endif %}</td>
             <td>{{ product.available_stock }}</td>
             <td>{{ product.reorder_point }}</td>

@@ -1,0 +1,35 @@
+{% extends "inventory/base.html" %}
+{% load i18n %}
+{% block title %}{{ product.sku }} · {% translate "Stock ledger" %}{% endblock %}
+{% block content %}
+<h2>{% translate "Stock ledger" %} · {{ product.name }} ({{ product.sku }})</h2>
+<div class="cards">
+    <div class="card">{% translate "Opening stock" %}<h2>{{ product.opening_stock }}</h2></div>
+    <div class="card">{% translate "Available Stock" %}<h2>{{ product.available_stock }}</h2></div>
+</div>
+<div class="table-wrap">
+<table>
+    <thead>
+        <tr>
+            <th scope="col">{% translate "Date" %}</th>
+            <th scope="col">{% translate "Type" %}</th>
+            <th scope="col">{% translate "Quantity" %}</th>
+            <th scope="col">{% translate "Balance after movement" %}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% for entry in page %}
+        <tr>
+            <td>{{ entry.created_at|date:"SHORT_DATETIME_FORMAT" }}</td>
+            <td>{{ entry.get_kind_display }}</td>
+            <td>{{ entry.quantity }}</td>
+            <td>{{ entry.balance }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="4">{% translate "No transactions yet" %}</td></tr>
+        {% endfor %}
+    </tbody>
+</table>
+</div>
+{% include "inventory/pagination.html" %}
+{% endblock %}
