@@ -115,6 +115,7 @@ def movements(request):
         form = TransactionForm(request.POST)
         with transaction.atomic():
             if form.is_valid():
+                form.instance.recorded_by = request.user
                 form.save()
                 return redirect("movements")
     elif can_add:
@@ -122,7 +123,7 @@ def movements(request):
 
     query = request.GET.get("q", "").strip()
     kind = request.GET.get("kind", "")
-    history = Transaction.objects.select_related("product").order_by("-created_at", "-pk")
+    history = Transaction.objects.select_related("product", "recorded_by").order_by("-created_at", "-pk")
     if query:
         history = history.filter(Q(product__sku__icontains=query) | Q(product__name__icontains=query))
     if kind in {"purchase", "sale"}:
@@ -144,7 +145,7 @@ def stock_ledger(request, product_id):
         default=0,
         output_field=IntegerField(),
     )
-    entries = product.transaction_set.annotate(
+    entries = product.transaction_set.select_related("recorded_by").annotate(
         balance=F("product__opening_stock") + Window(
             expression=Sum(change), order_by=["created_at", "pk"],
         ),

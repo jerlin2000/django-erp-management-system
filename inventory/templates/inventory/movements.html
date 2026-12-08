@@ -36,6 +36,7 @@
             <th scope="col">{% translate "Type" %}</th>
             <th scope="col">{% translate "Quantity" %}</th>
             <th scope="col">{% translate "Unit price" %}</th>
+            <th scope="col">{% translate "Recorded by" %}</th>
         </tr>
     </thead>
     <tbody>
@@ -47,9 +48,10 @@
             <td>{{ entry.get_kind_display }}</td>
             <td>{{ entry.quantity }}</td>
             <td>{{ entry.unit_price }}</td>
+            <td>{% if entry.recorded_by %}{{ entry.recorded_by.get_username }}{% else %}{% translate "Unknown" %}{% endif %}</td>
         </tr>
         {% empty %}
-        <tr><td colspan="6">{% translate "No transactions yet" %}</td></tr>
+        <tr><td colspan="7">{% translate "No transactions yet" %}</td></tr>
         {% endfor %}
     </tbody>
 </table>

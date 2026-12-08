@@ -239,3 +239,48 @@ class StockLedgerTests(TestCase):
         self.assertEqual([row.balance for row in rows], [52, *range(55, 8, -2)])
         older = self.client.get(self.url, {"page": 2}).context["page"]
         self.assertEqual([row.balance for row in older], [7])
+
+
+class MovementRecorderTests(TestCase):
+    def setUp(self):
+        users = get_user_model().objects
+        self.clerk = users.create_user(username="receiving-clerk", is_staff=True)
+        self.admin = users.create_superuser(username="supervisor")
+        self.product = Product.objects.create(sku="TRACK", name="Tracked item", opening_stock=5)
+        self.payload = {
+            "product": self.product.pk, "kind": "sale", "quantity": 2, "unit_price": "3.00",
+            "recorded_by": self.admin.pk,
+        }
+        self.client.force_login(self.clerk)
+
+    def test_recorder_comes_from_authenticated_user_and_is_visible_in_history(self):
+        url = reverse("movements")
+        self.clerk.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="inventory", codename__in=["view_transaction", "add_transaction"],
+        ))
+        self.assertRedirects(self.client.post(url, self.payload), url)
+        entry = Transaction.objects.get()
+        self.assertEqual(entry.recorded_by, self.clerk)
+        self.assertContains(self.client.get(url), self.clerk.username)
+        self.assertContains(self.client.get(reverse("stock_ledger", args=[self.product.pk])), self.clerk.username)
+
+        self.client.force_login(self.admin)
+        edit = reverse("admin:inventory_transaction_change", args=[entry.pk])
+        self.assertEqual(self.client.post(edit, {**self.payload, "quantity": 1}).status_code, 302)
+        entry.refresh_from_db()
+        self.assertEqual(entry.recorded_by, self.clerk)
+        self.clerk.delete()
+        entry.refresh_from_db()
+        self.assertIsNone(entry.recorded_by)
+        self.assertContains(self.client.get(url), "Unknown")
+        self.assertEqual(Product.objects.with_available_stock().get().available_stock, 4)
+
+    def test_admin_creation_records_admin_and_permission_denial_records_nothing(self):
+        route = reverse("admin:inventory_transaction_add")
+        self.assertEqual(self.client.post(reverse("movements"), self.payload).status_code, 403)
+        self.assertEqual(self.client.post(route, self.payload).status_code, 403)
+        self.assertFalse(Transaction.objects.exists())
+        self.client.force_login(self.admin)
+        response = self.client.post(route, {**self.payload, "recorded_by": self.clerk.pk})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Transaction.objects.get().recorded_by, self.admin)
