@@ -284,3 +284,32 @@ class MovementRecorderTests(TestCase):
         response = self.client.post(route, {**self.payload, "recorded_by": self.clerk.pk})
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Transaction.objects.get().recorded_by, self.admin)
+
+    def test_history_filters_by_recorder_alongside_product_and_type(self):
+        route = reverse("movements")
+        self.assertEqual(self.client.get(route, {"recorder": "mine"}).status_code, 403)
+        self.clerk.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+        other = Product.objects.create(sku="OTHER", name="Other item")
+        for product, kind, actor in [
+            (self.product, "purchase", self.clerk),
+            (self.product, "purchase", self.admin),
+            (self.product, "purchase", None),
+            (self.product, "sale", self.clerk),
+            (other, "purchase", self.clerk),
+        ]:
+            Transaction.objects.create(
+                product=product, kind=kind, recorded_by=actor, quantity=1, unit_price=1,
+            )
+
+        for selection, expected in [
+            ("mine", [self.clerk.pk]),
+            ("unknown", [None]),
+            ("", [None, self.admin.pk, self.clerk.pk]),
+        ]:
+            with self.subTest(recorder=selection):
+                response = self.client.get(route, {"q": "TRACK", "kind": "purchase", "recorder": selection})
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'name="recorder"')
+                self.assertEqual([entry.recorded_by_id for entry in response.context["page"]], expected)

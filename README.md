@@ -49,7 +49,8 @@ available stock.
 Give a staff user or group **Can view transaction** to review purchase and
 sales history. Also grant **Can add transaction** to record movements from the
 dashboard. The history can be searched by product and filtered by movement
-type. New sales submitted through this screen or Django admin are rejected
+type. Under **Recorded by**, choose **My entries** or **Unknown** to narrow
+the results further. New sales submitted through this screen or Django admin are rejected
 when they exceed available stock. Historical admin edits and deletions retain
 their existing behavior.
 

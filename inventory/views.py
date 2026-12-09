@@ -123,14 +123,19 @@ def movements(request):
 
     query = request.GET.get("q", "").strip()
     kind = request.GET.get("kind", "")
+    recorder = request.GET.get("recorder", "")
     history = Transaction.objects.select_related("product", "recorded_by").order_by("-created_at", "-pk")
     if query:
         history = history.filter(Q(product__sku__icontains=query) | Q(product__name__icontains=query))
     if kind in {"purchase", "sale"}:
         history = history.filter(kind=kind)
+    if recorder == "mine":
+        history = history.filter(recorded_by=request.user)
+    elif recorder == "unknown":
+        history = history.filter(recorded_by__isnull=True)
     page = Paginator(history, 25).get_page(request.GET.get("page"))
     return render(request, "inventory/movements.html", {
-        "form": form, "page": page, "query": query, "kind": kind,
+        "form": form, "page": page, "query": query, "kind": kind, "recorder": recorder,
     })
 
 

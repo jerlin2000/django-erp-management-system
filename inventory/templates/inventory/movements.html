@@ -24,6 +24,13 @@
             <option value="sale"{% if kind == "sale" %} selected{% endif %}>{% translate "Sale" %}</option>
         </select>
     </label>
+    <label>{% translate "Recorded by" %}
+        <select name="recorder">
+            <option value="">{% translate "All" %}</option>
+            <option value="mine"{% if recorder == "mine" %} selected{% endif %}>{% translate "My entries" %}</option>
+            <option value="unknown"{% if recorder == "unknown" %} selected{% endif %}>{% translate "Unknown" %}</option>
+        </select>
+    </label>
     <button type="submit">{% translate "Apply" %}</button>
 </form>
 <div class="table-wrap">
