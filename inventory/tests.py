@@ -239,3 +239,115 @@ class StockLedgerTests(TestCase):
         self.assertEqual([row.balance for row in rows], [52, *range(55, 8, -2)])
         older = self.client.get(self.url, {"page": 2}).context["page"]
         self.assertEqual([row.balance for row in older], [7])
+
+
+class MovementRecorderTests(TestCase):
+    def setUp(self):
+        users = get_user_model().objects
+        self.clerk = users.create_user(username="receiving-clerk", is_staff=True)
+        self.admin = users.create_superuser(username="supervisor")
+        self.product = Product.objects.create(sku="TRACK", name="Tracked item", opening_stock=5)
+        self.payload = {
+            "product": self.product.pk, "kind": "sale", "quantity": 2, "unit_price": "3.00",
+            "recorded_by": self.admin.pk,
+        }
+        self.client.force_login(self.clerk)
+
+    def test_recorder_comes_from_authenticated_user_and_is_visible_in_history(self):
+        url = reverse("movements")
+        self.clerk.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="inventory", codename__in=["view_transaction", "add_transaction"],
+        ))
+        self.assertRedirects(self.client.post(url, self.payload), url)
+        entry = Transaction.objects.get()
+        self.assertEqual(entry.recorded_by, self.clerk)
+        self.assertContains(self.client.get(url), self.clerk.username)
+        self.assertContains(self.client.get(reverse("stock_ledger", args=[self.product.pk])), self.clerk.username)
+
+        self.client.force_login(self.admin)
+        edit = reverse("admin:inventory_transaction_change", args=[entry.pk])
+        self.assertEqual(self.client.post(edit, {**self.payload, "quantity": 1}).status_code, 302)
+        entry.refresh_from_db()
+        self.assertEqual(entry.recorded_by, self.clerk)
+        self.clerk.delete()
+        entry.refresh_from_db()
+        self.assertIsNone(entry.recorded_by)
+        self.assertContains(self.client.get(url), "Unknown")
+        self.assertEqual(Product.objects.with_available_stock().get().available_stock, 4)
+
+    def test_admin_creation_records_admin_and_permission_denial_records_nothing(self):
+        route = reverse("admin:inventory_transaction_add")
+        self.assertEqual(self.client.post(reverse("movements"), self.payload).status_code, 403)
+        self.assertEqual(self.client.post(route, self.payload).status_code, 403)
+        self.assertFalse(Transaction.objects.exists())
+        self.client.force_login(self.admin)
+        response = self.client.post(route, {**self.payload, "recorded_by": self.clerk.pk})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Transaction.objects.get().recorded_by, self.admin)
+
+    def test_history_filters_by_recorder_alongside_product_and_type(self):
+        route = reverse("movements")
+        self.assertEqual(self.client.get(route, {"recorder": "mine"}).status_code, 403)
+        self.clerk.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+        other = Product.objects.create(sku="OTHER", name="Other item")
+        for product, kind, actor in [
+            (self.product, "purchase", self.clerk),
+            (self.product, "purchase", self.admin),
+            (self.product, "purchase", None),
+            (self.product, "sale", self.clerk),
+            (other, "purchase", self.clerk),
+        ]:
+            Transaction.objects.create(
+                product=product, kind=kind, recorded_by=actor, quantity=1, unit_price=1,
+            )
+
+        for selection, expected in [
+            ("mine", [self.clerk.pk]),
+            ("unknown", [None]),
+            ("", [None, self.admin.pk, self.clerk.pk]),
+        ]:
+            with self.subTest(recorder=selection):
+                response = self.client.get(route, {"q": "TRACK", "kind": "purchase", "recorder": selection})
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'name="recorder"')
+                self.assertEqual([entry.recorded_by_id for entry in response.context["page"]], expected)
+
+    def test_read_only_movement_export_includes_all_filtered_pages(self):
+        url = reverse("movements")
+        filters = {"q": "TRACK", "kind": "purchase", "recorder": "mine", "page": 2, "format": "csv"}
+        self.assertEqual(self.client.get(url, filters).status_code, 403)
+        self.clerk.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+        self.clerk.username = "=clerk"
+        self.clerk.save()
+        self.product.name = "+Tracked, item"
+        self.product.save()
+        other = Product.objects.create(sku="OTHER", name="Other")
+        for product, kind, recorder, count in [
+            (self.product, "purchase", self.clerk, 26),
+            (self.product, "sale", self.clerk, 1),
+            (self.product, "purchase", None, 1),
+            (other, "purchase", self.clerk, 1),
+        ]:
+            Transaction.objects.bulk_create([
+                Transaction(product=product, kind=kind, recorded_by=recorder, quantity=1, unit_price="3.20")
+                for _ in range(count)
+            ])
+
+        response = self.client.get(url, filters)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Disposition"], 'attachment; filename="stock-movements.csv"')
+        rows = list(csv.reader(StringIO(response.content.decode())))
+        self.assertEqual(len(rows), 27)
+        self.assertEqual([int(row[0]) for row in rows[1:]], list(
+            Transaction.objects.filter(product=self.product, recorded_by=self.clerk, kind="purchase")
+            .order_by("-created_at", "-pk").values_list("pk", flat=True)
+        ))
+        self.assertEqual(rows[1][2:], ["TRACK", "'+Tracked, item", "purchase", "1", "3.20", "'=clerk"])
+        unknown = self.client.get(url, {**filters, "recorder": "unknown"})
+        legacy_rows = list(csv.reader(StringIO(unknown.content.decode())))
+        self.assertEqual(len(legacy_rows), 2)
+        self.assertEqual(legacy_rows[1][-1], "")
