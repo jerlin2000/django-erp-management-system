@@ -313,3 +313,41 @@ class MovementRecorderTests(TestCase):
                 self.assertEqual(response.status_code, 200)
                 self.assertContains(response, 'name="recorder"')
                 self.assertEqual([entry.recorded_by_id for entry in response.context["page"]], expected)
+
+    def test_read_only_movement_export_includes_all_filtered_pages(self):
+        url = reverse("movements")
+        filters = {"q": "TRACK", "kind": "purchase", "recorder": "mine", "page": 2, "format": "csv"}
+        self.assertEqual(self.client.get(url, filters).status_code, 403)
+        self.clerk.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+        self.clerk.username = "=clerk"
+        self.clerk.save()
+        self.product.name = "+Tracked, item"
+        self.product.save()
+        other = Product.objects.create(sku="OTHER", name="Other")
+        for product, kind, recorder, count in [
+            (self.product, "purchase", self.clerk, 26),
+            (self.product, "sale", self.clerk, 1),
+            (self.product, "purchase", None, 1),
+            (other, "purchase", self.clerk, 1),
+        ]:
+            Transaction.objects.bulk_create([
+                Transaction(product=product, kind=kind, recorded_by=recorder, quantity=1, unit_price="3.20")
+                for _ in range(count)
+            ])
+
+        response = self.client.get(url, filters)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Disposition"], 'attachment; filename="stock-movements.csv"')
+        rows = list(csv.reader(StringIO(response.content.decode())))
+        self.assertEqual(len(rows), 27)
+        self.assertEqual([int(row[0]) for row in rows[1:]], list(
+            Transaction.objects.filter(product=self.product, recorded_by=self.clerk, kind="purchase")
+            .order_by("-created_at", "-pk").values_list("pk", flat=True)
+        ))
+        self.assertEqual(rows[1][2:], ["TRACK", "'+Tracked, item", "purchase", "1", "3.20", "'=clerk"])
+        unknown = self.client.get(url, {**filters, "recorder": "unknown"})
+        legacy_rows = list(csv.reader(StringIO(unknown.content.decode())))
+        self.assertEqual(len(legacy_rows), 2)
+        self.assertEqual(legacy_rows[1][-1], "")

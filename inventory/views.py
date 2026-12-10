@@ -133,6 +133,18 @@ def movements(request):
         history = history.filter(recorded_by=request.user)
     elif recorder == "unknown":
         history = history.filter(recorded_by__isnull=True)
+    if request.method == "GET" and request.GET.get("format") == "csv":
+        response = csv_download("stock-movements.csv")
+        writer = csv.writer(response)
+        writer.writerow(["Transaction ID", "Date", "SKU", "Product", "Type", "Quantity", "Unit price", "Recorded by"])
+        for entry in history.iterator():
+            recorder = entry.recorded_by.get_username() if entry.recorded_by else ""
+            writer.writerow([
+                entry.pk, entry.created_at.isoformat(), csv_text(entry.product.sku),
+                csv_text(entry.product.name), csv_text(entry.kind), entry.quantity,
+                entry.unit_price, csv_text(recorder),
+            ])
+        return response
     page = Paginator(history, 25).get_page(request.GET.get("page"))
     return render(request, "inventory/movements.html", {
         "form": form, "page": page, "query": query, "kind": kind, "recorder": recorder,
