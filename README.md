@@ -61,3 +61,11 @@ reorder point. Open **Products to reorder** on the dashboard to see products
 at or below their thresholds, ordered by available stock. Suggested quantity
 is target stock minus available stock. Products without targets are listed
 with a blank suggestion. Download the full list as CSV for purchasing.
+
+## Stock ledger reconciliation
+
+Staff with **Can view transaction** can open a SKU's ledger and enter a
+**Through date** to see movements through the end of that local calendar day.
+Closing stock uses the product's opening stock and the purchases and sales
+currently recorded through the cutoff. Later corrections to those records
+can change a historical balance. Clear the date to return to the current ledger.

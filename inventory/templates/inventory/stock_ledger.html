@@ -3,9 +3,20 @@
 {% block title %}{{ product.sku }} · {% translate "Stock ledger" %}{% endblock %}
 {% block content %}
 <h2>{% translate "Stock ledger" %} · {{ product.name }} ({{ product.sku }})</h2>
+<form class="inventory-filters" method="get">
+    <label>{{ date_form.through.label }} {{ date_form.through }}</label>
+    <button type="submit">{% translate "Apply" %}</button>
+    {% if date_form.through.value %}<a href="{% url 'stock_ledger' product.pk %}">{% translate "Clear" %}</a>{% endif %}
+    {{ date_form.through.errors }}
+</form>
+{% if page != None %}
 <div class="cards">
     <div class="card">{% translate "Opening stock" %}<h2>{{ product.opening_stock }}</h2></div>
+    {% if through %}
+    <div class="card">{% translate "Closing stock" %} · {{ through|date:"SHORT_DATE_FORMAT" }}<h2>{{ closing_stock }}</h2></div>
+    {% else %}
     <div class="card">{% translate "Available Stock" %}<h2>{{ product.available_stock }}</h2></div>
+    {% endif %}
 </div>
 <div class="table-wrap">
 <table>
@@ -32,4 +43,5 @@
 </table>
 </div>
 {% include "inventory/pagination.html" %}
+{% endif %}
 {% endblock %}

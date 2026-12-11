@@ -10,7 +10,7 @@ from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
-from .forms import TransactionForm
+from .forms import LedgerDateForm, TransactionForm
 from .models import Product, Transaction
 
 STOCK_FILTERS = {
@@ -138,6 +138,11 @@ def movements(request):
 @require_GET
 def stock_ledger(request, product_id):
     product = get_object_or_404(Product.objects.with_available_stock(), pk=product_id)
+    date_form = LedgerDateForm(request.GET)
+    context = {"product": product, "date_form": date_form}
+    if not date_form.is_valid():
+        return render(request, "inventory/stock_ledger.html", context)
+
     change = Case(
         When(kind="purchase", then=F("quantity")),
         When(kind="sale", then=-F("quantity")),
@@ -149,5 +154,11 @@ def stock_ledger(request, product_id):
             expression=Sum(change), order_by=["created_at", "pk"],
         ),
     ).order_by("-created_at", "-pk")
-    page = Paginator(entries, 25).get_page(request.GET.get("page"))
-    return render(request, "inventory/stock_ledger.html", {"product": product, "page": page})
+    through = date_form.cleaned_data["through"]
+    if through:
+        entries = entries.filter(created_at__date__lte=through)
+        latest_balance = entries.values_list("balance", flat=True).first()
+        context["closing_stock"] = product.opening_stock if latest_balance is None else latest_balance
+    context["through"] = through
+    context["page"] = Paginator(entries, 25).get_page(request.GET.get("page"))
+    return render(request, "inventory/stock_ledger.html", context)
