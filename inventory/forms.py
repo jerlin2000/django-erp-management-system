@@ -5,6 +5,15 @@ from django.utils.translation import gettext_lazy as _
 from .models import Product, Transaction
 
 
+class LedgerDateForm(forms.Form):
+    through = forms.DateField(
+        label=_("Through date"),
+        required=False,
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
+
+
 class TransactionForm(forms.ModelForm):
     class Meta:
         model = Transaction
