@@ -4,14 +4,16 @@
 {% block content %}
 <h2>{% translate "Stock ledger" %} · {{ product.name }} ({{ product.sku }})</h2>
 <form class="inventory-filters" method="get">
+    <label>{{ date_form.since.label }} {{ date_form.since }}</label>
     <label>{{ date_form.through.label }} {{ date_form.through }}</label>
     <button type="submit">{% translate "Apply" %}</button>
-    {% if date_form.through.value %}<a href="{% url 'stock_ledger' product.pk %}">{% translate "Clear" %}</a>{% endif %}
+    {% if date_form.since.value or date_form.through.value %}<a href="{% url 'stock_ledger' product.pk %}">{% translate "Clear" %}</a>{% endif %}
+    {{ date_form.since.errors }}
     {{ date_form.through.errors }}
 </form>
 {% if page != None %}
 <div class="cards">
-    <div class="card">{% translate "Opening stock" %}<h2>{{ product.opening_stock }}</h2></div>
+    <div class="card">{% translate "Opening stock" %}{% if since %} · {{ since|date:"SHORT_DATE_FORMAT" }}{% endif %}<h2>{{ opening_stock }}</h2></div>
     {% if through %}
     <div class="card">{% translate "Closing stock" %} · {{ through|date:"SHORT_DATE_FORMAT" }}<h2>{{ closing_stock }}</h2></div>
     {% else %}

@@ -6,12 +6,26 @@ from .models import Product, Transaction
 
 
 class LedgerDateForm(forms.Form):
+    since = forms.DateField(
+        label=_("From date"),
+        required=False,
+        input_formats=["%Y-%m-%d"],
+        widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
+    )
     through = forms.DateField(
         label=_("Through date"),
         required=False,
         input_formats=["%Y-%m-%d"],
         widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
     )
+
+    def clean(self):
+        cleaned = super().clean()
+        since = cleaned.get("since")
+        through = cleaned.get("through")
+        if since and through and through < since:
+            self.add_error("through", _("Through date must be on or after From date."))
+        return cleaned
 
 
 class TransactionForm(forms.ModelForm):

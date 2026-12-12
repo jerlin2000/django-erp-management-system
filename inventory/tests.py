@@ -251,6 +251,37 @@ class StockLedgerTests(TestCase):
         self.assertEqual([entry.balance for entry in older.context["page"]], [6])
         self.assertEqual(self.client.get(self.url).context["product"].available_stock, 28)
 
+    @override_timezone("Asia/Kolkata")
+    def test_period_opening_balance_includes_only_earlier_local_movements(self):
+        params = {"since": "2026-12-11", "through": "2026-12-11"}
+        self.assertEqual(self.client.get(self.url, params).status_code, 403)
+        self.grant_view()
+        for instant, kind, quantity in [
+            ("2026-12-10T18:29:59+00:00", "purchase", 8),
+            ("2026-12-10T18:30:00+00:00", "sale", 3),
+            ("2026-12-11T18:29:59+00:00", "purchase", 2),
+            ("2026-12-11T18:30:00+00:00", "sale", 1),
+        ]:
+            entry = Transaction.objects.create(product=self.product, kind=kind, quantity=quantity, unit_price=1)
+            Transaction.objects.filter(pk=entry.pk).update(created_at=datetime.fromisoformat(instant))
+
+        period = self.client.get(self.url, params)
+        self.assertEqual(period.context["opening_stock"], 13)
+        self.assertEqual(period.context["closing_stock"], 12)
+        self.assertEqual([entry.balance for entry in period.context["page"]], [12, 10])
+        onwards = self.client.get(self.url, {"since": params["since"]})
+        self.assertEqual([entry.balance for entry in onwards.context["page"]], [11, 12, 10])
+        empty = self.client.get(self.url, {"since": "2026-12-13", "through": "2026-12-14"})
+        self.assertEqual(empty.context["opening_stock"], 11)
+        self.assertEqual(empty.context["closing_stock"], 11)
+        self.assertEqual(empty.context["page"].paginator.count, 0)
+
+    def test_inverted_ledger_range_shows_validation_error(self):
+        self.grant_view()
+        invalid = self.client.get(self.url, {"since": "2026-12-11", "through": "2026-12-10"})
+        self.assertFormError(invalid.context["date_form"], "through", "Through date must be on or after From date.")
+        self.assertNotContains(invalid, "<table>")
+
     def test_empty_period_zero_balance_and_invalid_cutoff(self):
         self.grant_view()
         sale = Transaction.objects.create(product=self.product, kind="sale", quantity=5, unit_price=2)
