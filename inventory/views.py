@@ -165,8 +165,18 @@ def stock_ledger(request, product_id):
     through = date_form.cleaned_data["through"]
     if through:
         entries = entries.filter(created_at__date__lte=through)
-        latest_balance = entries.values_list("balance", flat=True).first()
-        context["closing_stock"] = opening_stock if latest_balance is None else latest_balance
-    context.update(since=since, through=through, opening_stock=opening_stock)
+
+    if since or through:
+        totals = entries.aggregate(
+            purchased=Sum("quantity", filter=Q(kind="purchase"), default=0),
+            sold=Sum("quantity", filter=Q(kind="sale"), default=0),
+        )
+    else:
+        totals = {"purchased": product.purchased, "sold": product.sold}
+
+    context.update(
+        since=since, through=through, opening_stock=opening_stock, totals=totals,
+        closing_stock=opening_stock + totals["purchased"] - totals["sold"],
+    )
     context["page"] = Paginator(entries, 25).get_page(request.GET.get("page"))
     return render(request, "inventory/stock_ledger.html", context)

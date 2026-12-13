@@ -67,6 +67,6 @@ with a blank suggestion. Download the full list as CSV for purchasing.
 Staff with **Can view transaction** can open a SKU's ledger and set a
 **From date**, a **Through date**, or both. Both dates include the full local
 calendar day. The period's opening stock includes all earlier movements.
-Closing stock uses the product's opening stock and the purchases and sales
-currently recorded through the cutoff. Later corrections to those records
+The ledger shows all units purchased and sold in the selected period, across
+every page. Closing stock equals opening stock plus units purchased minus units sold. Later corrections to those records
 can change a historical balance. Clear the dates to return to the current ledger.

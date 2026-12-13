@@ -14,10 +14,12 @@
 {% if page != None %}
 <div class="cards">
     <div class="card">{% translate "Opening stock" %}{% if since %} · {{ since|date:"SHORT_DATE_FORMAT" }}{% endif %}<h2>{{ opening_stock }}</h2></div>
+    <div class="card">{% translate "Units purchased" %}<h2>{{ totals.purchased }}</h2></div>
+    <div class="card">{% translate "Units sold" %}<h2>{{ totals.sold }}</h2></div>
     {% if through %}
     <div class="card">{% translate "Closing stock" %} · {{ through|date:"SHORT_DATE_FORMAT" }}<h2>{{ closing_stock }}</h2></div>
     {% else %}
-    <div class="card">{% translate "Available Stock" %}<h2>{{ product.available_stock }}</h2></div>
+    <div class="card">{% translate "Available Stock" %}<h2>{{ closing_stock }}</h2></div>
     {% endif %}
 </div>
 <div class="table-wrap">
