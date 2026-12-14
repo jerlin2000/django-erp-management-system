@@ -15,6 +15,9 @@
             <th scope="col">{% translate "Reorder point" %}</th>
             <th scope="col">{% translate "Target stock" %}</th>
             <th scope="col">{% translate "Suggested quantity" %}</th>
+            {% if perms.inventory.view_transaction and perms.inventory.add_transaction %}
+            <th scope="col">{% translate "Receiving" %}</th>
+            {% endif %}
         </tr>
     </thead>
     <tbody>
@@ -32,9 +35,12 @@
             <td>{{ product.reorder_point }}</td>
             <td>{% if product.target_stock == None %}{% translate "Target needed" %}{% else %}{{ product.target_stock }}{% endif %}</td>
             <td>{{ product.order_quantity|default_if_none:"—" }}</td>
+            {% if perms.inventory.view_transaction and perms.inventory.add_transaction %}
+            <td><a href="{% url 'receive_stock' product.pk %}">{% translate "Receive stock" %}</a></td>
+            {% endif %}
         </tr>
     {% empty %}
-        <tr><td colspan="6">{% translate "All products are above their reorder points." %}</td></tr>
+        <tr><td colspan="{% if perms.inventory.view_transaction and perms.inventory.add_transaction %}7{% else %}6{% endif %}">{% translate "All products are above their reorder points." %}</td></tr>
     {% endfor %}
     </tbody>
 </table>

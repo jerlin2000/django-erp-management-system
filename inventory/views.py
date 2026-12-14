@@ -1,5 +1,7 @@
 import csv
 
+from django.forms import HiddenInput
+
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import PermissionDenied
@@ -73,6 +75,20 @@ def replenishment(request):
         return response
     page = Paginator(products, 25).get_page(request.GET.get("page"))
     return render(request, "inventory/replenishment.html", {"page": page})
+
+
+@staff_member_required
+@permission_required(("inventory.view_transaction", "inventory.add_transaction"), raise_exception=True)
+@require_GET
+def receive_stock(request, product_id):
+    product = get_object_or_404(Product.objects.with_available_stock(), pk=product_id)
+    initial = {"product": product.pk, "kind": "purchase"}
+    if product.available_stock <= product.reorder_point and product.target_stock is not None:
+        initial["quantity"] = product.target_stock - product.available_stock
+    form = TransactionForm(initial=initial)
+    form.fields["product"].widget = HiddenInput()
+    form.fields["kind"].widget = HiddenInput()
+    return render(request, "inventory/receive_stock.html", {"product": product, "form": form})
 
 
 def csv_download(filename):
