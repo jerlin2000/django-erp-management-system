@@ -54,3 +54,25 @@ class DemoTests(TestCase):
     @override_settings(ROOT_URLCONF="erp.urls")
     def test_normal_dashboard_still_requires_staff_login(self):
         self.assertEqual(self.client.get("/").status_code, 302)
+
+    def test_showcase_routes_and_search_exports(self):
+        from erp.demo_modules import MODULES
+        seed()
+        for key, label in MODULES:
+            with self.subTest(key=key):
+                url = f"/modules/{key}/"
+                self.assertContains(self.client.get(url), label)
+                self.assertEqual(self.client.head(url).status_code, 200)
+                self.assertEqual(self.client.post(url).status_code, 405)
+                self.assertIn("text/csv", self.client.get(url, {"format": "csv"})["Content-Type"])
+        response = self.client.get("/modules/invoices/", {"q": "harbor", "format": "csv"})
+        self.assertContains(response, "INV-DEMO-101")
+        self.assertNotContains(response, "INV-DEMO-102")
+        self.assertContains(response, "59.00")
+        self.assertContains(self.client.get("/modules/finance/"), "Outstanding invoices")
+        self.assertEqual(self.client.get("/modules/unknown/").status_code, 404)
+        self.assertEqual(Transaction.objects.count(), 8)
+
+    @override_settings(ROOT_URLCONF="erp.urls")
+    def test_showcase_routes_are_not_mounted_in_private_erp(self):
+        self.assertEqual(self.client.get("/modules/sales/").status_code, 404)

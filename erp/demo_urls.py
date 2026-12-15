@@ -7,6 +7,7 @@ from django.views.i18n import set_language
 from django.utils.translation import gettext as _
 
 from inventory.views import inventory_rows
+from .demo_modules import MODULES, module
 
 
 @require_safe
@@ -35,6 +36,7 @@ def dashboard(request):
     return render(request, "inventory/dashboard.html", {
         "rows": rows,
         "public_demo": True,
+        "modules": MODULES,
         "total_products": len(all_rows),
         "low_products": sum(status(units) == "low" for _, units in all_rows),
         "out_products": sum(status(units) == "out" for _, units in all_rows),
@@ -51,6 +53,7 @@ def health(request):
 
 urlpatterns = [
     path("", dashboard, name="dashboard"),
+    path("modules/<slug:key>/", module, name="demo_module"),
     path("language/", set_language, name="set_language"),
     path("healthz", health, name="health"),
 ]
