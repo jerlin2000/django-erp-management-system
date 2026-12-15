@@ -59,6 +59,8 @@ class DemoTests(TestCase):
         from erp.demo_modules import MODULES
         seed()
         for key, label in MODULES:
+            if key == "assistant":
+                continue  # Dedicated preset reports, tested separately.
             with self.subTest(key=key):
                 url = f"/modules/{key}/"
                 self.assertContains(self.client.get(url), label)
@@ -99,3 +101,23 @@ class DemoTests(TestCase):
         history = self.client.get("/modules/activity/", {"q": "DEMO-002"})
         self.assertContains(history, "Packing Tape")
         self.assertNotContains(history, "Shipping Box")
+
+    def test_invoice_payment_preview_is_calculated_without_saving(self):
+        url = "/modules/invoices/INV-DEMO-101/"
+        self.assertContains(self.client.get("/modules/invoices/"), url)
+        self.assertContains(self.client.get(url, {"amount": "20.50"}), "₹38.50")
+        self.assertContains(self.client.get(url, {"amount": "59"}), "₹0.00")
+        self.assertContains(self.client.get(url, {"amount": "60"}), "no higher than the balance")
+        self.assertContains(self.client.get(url, {"amount": "NaN"}), "Enter a positive amount")
+        self.assertContains(self.client.get(url), "₹59.00")
+        self.assertEqual(self.client.post(url, {"amount": "10"}).status_code, 405)
+        self.assertEqual(self.client.get("/modules/invoices/no-such-invoice/").status_code, 404)
+
+    def test_assistant_demo_uses_sample_totals(self):
+        seed()
+        url = "/modules/assistant/"
+        self.assertContains(self.client.get(url), "not a live AI service")
+        self.assertContains(self.client.get(url, {"report": "invoices"}), "₹59.00")
+        self.assertContains(self.client.get(url, {"report": "stock"}), "Packing Tape")
+        self.assertNotContains(self.client.get(url, {"report": "stock"}), "Shipping Box")
+        self.assertEqual(self.client.post(url).status_code, 405)

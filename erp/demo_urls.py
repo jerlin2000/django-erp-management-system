@@ -7,7 +7,7 @@ from django.views.i18n import set_language
 from django.utils.translation import gettext as _
 
 from inventory.views import inventory_rows
-from .demo_modules import MODULES, module
+from .demo_modules import MODULES, REORDER_LEVELS, assistant_demo, invoice, module
 
 
 @require_safe
@@ -24,12 +24,10 @@ def dashboard(request):
     if selected not in statuses:
         selected = ""
 
-    reorder_levels = {"DEMO-001": 12, "DEMO-002": 5, "DEMO-003": 3, "DEMO-004": 20}
-
     def status(product, units):
         if units <= 0:
             return "out"
-        return "low" if units <= reorder_levels.get(product.sku, 5) else "in"
+        return "low" if units <= REORDER_LEVELS.get(product.sku, 5) else "in"
 
     search = query.casefold()
     rows = [
@@ -39,7 +37,7 @@ def dashboard(request):
     ]
     return render(request, "inventory/dashboard.html", {
         "rows": rows,
-        "demo_inventory_details": [(p, n, reorder_levels.get(p.sku, 5), statuses[status(p, n)]) for p, n in rows],
+        "demo_inventory_details": [(p, n, REORDER_LEVELS.get(p.sku, 5), statuses[status(p, n)]) for p, n in rows],
         "public_demo": True,
         "modules": MODULES,
         "total_products": len(all_rows),
@@ -58,6 +56,8 @@ def health(request):
 
 urlpatterns = [
     path("", dashboard, name="dashboard"),
+    path("modules/assistant/", assistant_demo, name="demo_assistant"),
+    path("modules/invoices/<slug:number>/", invoice, name="demo_invoice"),
     path("modules/<slug:key>/", module, name="demo_module"),
     path("language/", set_language, name="set_language"),
     path("healthz", health, name="health"),

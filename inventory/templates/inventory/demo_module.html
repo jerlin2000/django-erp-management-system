@@ -38,6 +38,6 @@ th,td{padding:.75rem;text-align:start;border-bottom:1px solid #475569}th{backgro
 </form>
 <div class="scroll" tabindex="0" aria-label="{{ module_title }} table">
 <table aria-label="{{ module_title }}"><thead><tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>
-<tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{{ cell }}</td>{% endfor %}</tr>{% empty %}
+<tbody>{% for row in rows %}<tr>{% for cell in row %}<td>{% if key == "invoices" and forloop.first %}<a href="{% url 'demo_invoice' cell %}">{{ cell }}</a>{% else %}{{ cell }}{% endif %}</td>{% endfor %}</tr>{% empty %}
 <tr><td colspan="{{ columns|length }}">No sample records match.</td></tr>{% endfor %}</tbody></table></div>
 </main></body></html>

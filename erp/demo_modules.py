@@ -9,6 +9,7 @@ from django.shortcuts import render
 from django.views.decorators.http import require_safe
 
 from inventory.models import Transaction
+from inventory.views import inventory_rows
 
 D = Decimal
 MODULES = (
@@ -18,6 +19,7 @@ MODULES = (
     ("finance", "Finance"), ("analytics", "Analytics"), ("activity", "Stock history"),
     ("access", "Role explorer"), ("guide", "ERP guide"),
     ("employees", "Employees"), ("my-work", "My work"),
+    ("assistant", "ERP assistant demo"),
 )
 LABELS = dict(MODULES)
 INVOICES = (
@@ -26,6 +28,9 @@ INVOICES = (
 )
 EMPLOYEES = (("EMP-DEMO-01", "Asha Demo", "Inventory", D("18000")),
              ("EMP-DEMO-02", "Ravi Demo", "Sales", D("19500")))
+
+
+REORDER_LEVELS = {"DEMO-001": 12, "DEMO-002": 5, "DEMO-003": 3, "DEMO-004": 20}
 
 
 def money(value):
@@ -107,6 +112,8 @@ def data(key, period=""):
             ("Administrator", "Manage delegated modules and review leave", "Assigned country and modules"),
             ("Manager", "Review team activity and stock", "Assigned teams"),
             ("Employee", "Punch in, request leave, and view own salary", "Own records")]
+    if key == "assistant":
+        raise Http404  # The assistant has a dedicated read-only view.
     if key == "guide":
         return "Search the built-in ERP guide. No external AI, login or chat memory.", (
             "Topic", "Where to go", "What you can learn"), [
@@ -139,4 +146,54 @@ def module(request, key):
     return render(request, "inventory/demo_module.html", {
         "module_title": LABELS[key], "modules": MODULES, "key": key,
         "intro": intro, "columns": columns, "rows": rows, "query": q, "period": period,
+    })
+
+
+@require_safe
+def invoice(request, number):
+    record = next((i for i in INVOICES if i[0] == number), None)
+    if not record:
+        raise Http404
+    _, customer, due, total, paid = record
+    balance = total - paid
+    proposed, remaining, error = "", None, ""
+    if "amount" in request.GET:
+        from re import fullmatch
+        proposed = request.GET["amount"][:24]
+        # Bound the input before Decimal conversion and reject exponents/NaN.
+        if not fullmatch(r"[0-9]{1,8}(?:\.[0-9]{1,2})?", proposed):
+            error = "Enter a positive amount with up to two decimal places."
+        else:
+            amount = D(proposed)
+            if not D("0") < amount <= balance:
+                error = "The amount must be above zero and no higher than the balance."
+            else:
+                remaining = money(balance - amount)
+    return render(request, "inventory/demo_invoice.html", {
+        "number": number, "customer": customer, "due": due, "total": money(total),
+        "paid": money(paid), "balance": money(balance), "proposed": proposed,
+        "remaining": remaining, "error": error,
+    })
+
+
+@require_safe
+def assistant_demo(request):
+    reports = (
+        ("stock", "What needs reordering?"),
+        ("invoices", "How much is outstanding on invoices?"),
+        ("payroll", "What is the total net payroll?"),
+    )
+    report = request.GET.get("report", "")
+    result = ""
+    if report == "stock":
+        items = [f"{p.name}: {count} on hand (reorder at {REORDER_LEVELS[p.sku]})"
+                 for p, count in inventory_rows()
+                 if p.sku in REORDER_LEVELS and count <= REORDER_LEVELS[p.sku]]
+        result = "; ".join(items) if items else "No sample products need reordering."
+    elif report == "invoices":
+        result = f"Outstanding sample invoices: ₹{money(sum(i[3] - i[4] for i in INVOICES))}."
+    elif report == "payroll":
+        result = f"Total sample net payroll: ₹{money(sum(e[3] for e in EMPLOYEES))}."
+    return render(request, "inventory/demo_assistant.html", {
+        "reports": reports, "active_report": report, "result": result,
     })
