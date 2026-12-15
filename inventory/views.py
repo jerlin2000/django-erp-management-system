@@ -28,9 +28,7 @@ def inventory_selection(params):
     if status not in STOCK_FILTERS:
         status = ""
 
-    products = Product.objects.with_available_stock().order_by("sku")
-    if query:
-        products = products.filter(Q(sku__icontains=query) | Q(name__icontains=query))
+    products = Product.objects.matching_product(query).with_available_stock().order_by("sku")
     if status:
         products = products.filter(**STOCK_FILTERS[status])
     return products, query, status
@@ -57,8 +55,9 @@ def dashboard(request):
 @staff_member_required
 @require_GET
 def replenishment(request):
+    query = request.GET.get("q", "").strip()
     products = (
-        Product.objects.with_available_stock()
+        Product.objects.matching_product(query).with_available_stock()
         .filter(available_stock__lte=F("reorder_point"))
         .annotate(order_quantity=F("target_stock") - F("available_stock"))
         .order_by("available_stock", "sku")
@@ -74,7 +73,7 @@ def replenishment(request):
             ])
         return response
     page = Paginator(products, 25).get_page(request.GET.get("page"))
-    return render(request, "inventory/replenishment.html", {"page": page})
+    return render(request, "inventory/replenishment.html", {"page": page, "query": query})
 
 
 @staff_member_required

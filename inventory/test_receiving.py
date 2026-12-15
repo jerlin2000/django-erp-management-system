@@ -1,3 +1,6 @@
+import csv
+from io import StringIO
+
 from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
@@ -52,3 +55,25 @@ class ReceiveStockTests(TestCase):
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 302)
         self.assertFalse(Transaction.objects.exists())
+
+    def test_replenishment_search_limits_results_and_csv_across_pages(self):
+        url = reverse("replenishment")
+        Product.objects.bulk_create([
+            Product(sku=f"FIX-{i:02}", name="Desk lamp", opening_stock=2) for i in range(25)
+        ])
+        Product.objects.create(sku="DESK", name="Desk", opening_stock=3)
+        Product.objects.create(sku="LAMP-FULL", name="Lamp", opening_stock=11)
+        query = {"q": "  LaMp  ", "page": 2}
+        page = self.client.get(url, query)
+        self.assertEqual(page.context["page"].paginator.count, 26)
+        self.assertEqual([p.sku for p in page.context["page"]], ["LAMP"])
+        self.assertNotContains(page, self.url)
+        sku = self.client.get(url, {"q": "fix-11"})
+        self.assertEqual([p.sku for p in sku.context["page"]], ["FIX-11"])
+
+        export = self.client.get(url, {**query, "format": "csv"})
+        rows = list(csv.reader(StringIO(export.content.decode())))
+        self.assertEqual([row[0] for row in rows[1:]], [f"FIX-{i:02}" for i in range(25)] + ["LAMP"])
+        self.assertContains(self.client.get(url, {"q": "unmatched"}), "No replenishment items match")
+        self.client.logout()
+        self.assertEqual(self.client.get(url, {**query, "format": "csv"}).status_code, 302)
