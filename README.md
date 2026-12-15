@@ -44,3 +44,8 @@ examples and the ERP guide are read-only. Search and CSV downloads work
 against sample records. The demo does not send OTPs, change permissions,
 approve leave, post payments, restore backups, or call a cloud AI service.
 The ordinary Django settings keep the existing staff authentication.
+
+Open **Start the shop walkthrough** on the demo dashboard to simulate a sale
+and a restock. It previews the stock changes and the reorder threshold before
+and after the restock without saving transactions. Use the dashboard language
+picker for the Tamil walkthrough.

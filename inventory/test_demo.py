@@ -121,3 +121,48 @@ class DemoTests(TestCase):
         self.assertContains(self.client.get(url, {"report": "stock"}), "Packing Tape")
         self.assertNotContains(self.client.get(url, {"report": "stock"}), "Shipping Box")
         self.assertEqual(self.client.post(url).status_code, 405)
+
+    def test_shop_preview_calculates_sale_and_restock_without_writes(self):
+        seed()
+        url = "/shop-walkthrough/"
+        self.assertContains(self.client.get("/"), url)
+        start = self.client.get(url)
+        self.assertContains(start, "Try a sale and restock")
+        self.assertNotContains(start, 'data-result="after-sale"')
+        preview = self.client.get(url, {"product": "DEMO-002", "sale": 2, "restock": 10})
+        self.assertContains(preview, 'data-result="after-sale">3')
+        self.assertContains(preview, 'data-result="after-restock">13')
+        self.assertContains(preview, "Reorder needed")
+        self.assertContains(preview, "Above reorder level")
+        self.assertEqual(Transaction.objects.count(), 8)
+        self.assertEqual(dict((p.sku, n) for p, n in inventory_rows())["DEMO-002"], 5)
+        self.assertEqual(self.client.head(url).status_code, 200)
+        self.assertEqual(self.client.post(url).status_code, 405)
+
+    def test_shop_excludes_invalid_samples_and_blocks_overselling(self):
+        seed()
+        url = "/shop-walkthrough/"
+        for product, sale, restock, error in (
+            ("DEMO-003", 1, 20, "Not enough stock"),
+            ("OTHER-001", 1, 10, "Select a valid choice"),
+            ("DEMO-002", -1, 10, "greater than or equal to 1"),
+            ("DEMO-002", 1, 1000, "less than or equal to 999"),
+        ):
+            with self.subTest(product=product, sale=sale, restock=restock):
+                response = self.client.get(url, {"product": product, "sale": sale, "restock": restock})
+                self.assertContains(response, error)
+                self.assertNotContains(response, 'data-result="after-sale"')
+
+    @override_settings(ROOT_URLCONF="erp.urls")
+    def test_shop_is_not_mounted_in_private_erp(self):
+        self.assertEqual(self.client.get("/shop-walkthrough/").status_code, 404)
+
+    def test_shop_walkthrough_uses_tamil_when_selected(self):
+        seed()
+        self.client.cookies["django_language"] = "ta"
+        self.assertContains(self.client.get("/"), "கடைப் பயிற்சியைத் தொடங்குங்கள்")
+        response = self.client.get("/shop-walkthrough/", {"product": "DEMO-002", "sale": 2, "restock": 10})
+        self.assertEqual(response.headers["Content-Language"], "ta")
+        self.assertContains(response, "இருப்பு மாற்றங்களைப் பாருங்கள்")
+        self.assertContains(response, "மீண்டும் ஆர்டர் செய்ய வேண்டும்")
+        self.assertContains(response, 'data-result="after-restock">13')

@@ -48,3 +48,88 @@ msgstr "இருப்பில் இல்லை"
 
 msgid "No products available"
 msgstr "பொருட்கள் எதுவும் இல்லை"
+
+msgid "Run a sample shop"
+msgstr "மாதிரிக் கடையை நடத்திப் பாருங்கள்"
+
+msgid "Try a sale and restock in under a minute, without changing any data."
+msgstr "தரவை மாற்றாமல், ஒரு நிமிடத்திற்குள் விற்பனையையும் சரக்கு வரவையும் முயன்று பாருங்கள்."
+
+msgid "Start the shop walkthrough"
+msgstr "கடைப் பயிற்சியைத் தொடங்குங்கள்"
+
+msgid "Shop walkthrough"
+msgstr "கடைப் பயிற்சி"
+
+msgid "Back to Inventory"
+msgstr "சரக்குப் பட்டியலுக்குத் திரும்புங்கள்"
+
+msgid "SAMPLE SHOP"
+msgstr "மாதிரிக் கடை"
+
+msgid "Try a sale and restock"
+msgstr "விற்பனையையும் சரக்கு வரவையும் முயன்று பாருங்கள்"
+
+msgid "See how one sale affects stock and when you need to reorder."
+msgstr "விற்பனைக்குப் பின் இருப்பு எப்படி மாறுகிறது, எப்போது மீண்டும் ஆர்டர் செய்ய வேண்டும் என்று பாருங்கள்."
+
+msgid "Fictional data. Nothing is saved and no payment is taken."
+msgstr "மாதிரித் தரவு மட்டுமே. எதுவும் சேமிக்கப்படாது; பணம் வசூலிக்கப்படாது."
+
+msgid "Preview a transaction"
+msgstr "பரிவர்த்தனையை முன்னோட்டமாகப் பாருங்கள்"
+
+msgid "Sample product"
+msgstr "மாதிரிப் பொருள்"
+
+msgid "Units to sell"
+msgstr "விற்கும் எண்ணிக்கை"
+
+msgid "Units to receive after the sale"
+msgstr "விற்பனைக்குப் பின் வரவாகும் எண்ணிக்கை"
+
+msgid "Not enough stock. Pick a smaller sale or a different product."
+msgstr "போதுமான இருப்பு இல்லை. எண்ணிக்கையைக் குறைக்கவும் அல்லது வேறு பொருளைத் தேர்ந்தெடுக்கவும்."
+
+msgid "Preview stock changes"
+msgstr "இருப்பு மாற்றங்களைப் பாருங்கள்"
+
+msgid "Reset example"
+msgstr "மாதிரியை மீட்டமைக்கவும்"
+
+#, python-format
+msgid "Stock preview: %(name)s"
+msgstr "இருப்பு முன்னோட்டம்: %(name)s"
+
+msgid "Starting stock"
+msgstr "தொடக்க இருப்பு"
+
+msgid "Units on hand"
+msgstr "கையிருப்பு எண்ணிக்கை"
+
+msgid "After sale"
+msgstr "விற்பனைக்குப் பின்"
+
+msgid "Reorder needed"
+msgstr "மீண்டும் ஆர்டர் செய்ய வேண்டும்"
+
+msgid "Reorder level"
+msgstr "மீள் ஆர்டர் செய்ய வேண்டிய இருப்பு அளவு"
+
+msgid "Above reorder level"
+msgstr "மீள் ஆர்டர் அளவுக்கு மேல் இருப்பு உள்ளது"
+
+msgid "After restock"
+msgstr "சரக்கு வரவுக்குப் பின்"
+
+msgid "Still at or below reorder level"
+msgstr "இருப்பு இன்னமும் மீள் ஆர்டர் அளவிலோ அதற்குக் கீழோ உள்ளது"
+
+msgid "View unchanged inventory"
+msgstr "மாற்றப்படாத இருப்பைப் பாருங்கள்"
+
+msgid "View sample stock history"
+msgstr "மாதிரி இருப்பு வரலாற்றைப் பாருங்கள்"
+
+msgid "Try sample invoices"
+msgstr "மாதிரி விலைப்பட்டியலைப் பாருங்கள்"

@@ -8,6 +8,7 @@ from django.utils.translation import gettext as _
 
 from inventory.views import inventory_rows
 from .demo_modules import MODULES, REORDER_LEVELS, assistant_demo, invoice, module
+from .demo_shop import shop_walkthrough
 
 
 @require_safe
@@ -56,6 +57,7 @@ def health(request):
 
 urlpatterns = [
     path("", dashboard, name="dashboard"),
+    path("shop-walkthrough/", shop_walkthrough, name="demo_shop"),
     path("modules/assistant/", assistant_demo, name="demo_assistant"),
     path("modules/invoices/<slug:number>/", invoice, name="demo_invoice"),
     path("modules/<slug:key>/", module, name="demo_module"),

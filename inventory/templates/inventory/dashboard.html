@@ -72,6 +72,9 @@ th { background: #2563eb; }
 .inventory-filters input, .inventory-filters select { width:100%; color:#f8fafc; background:#1e293b; border:1px solid #64748b; }
 .inventory-filters button { color:white; background:#2563eb; border:1px solid #60a5fa; cursor:pointer; }
 .inventory-filters a { color:#e2e8f0; background:transparent; border:1px solid #64748b; }
+.shop-intro { padding:16px; border:1px solid #475569; border-radius:14px; background:#111d33; margin: 0 0 20px; }
+.shop-intro h2 { margin:0; font-size:1.2rem; }
+.shop-intro a { background:#a5f3fc; color:#0b2232; font-weight:bold; }
 .count { margin:0 0 12px; color:#cbd5e1; }
 </style>
 </head>
@@ -81,6 +84,11 @@ th { background: #2563eb; }
 <p>{% translate "Inventory Management Dashboard" %}</p>
 {% if public_demo %}
 <p><strong>Read-only demo</strong> · Fictional business data</p>
+<section class="shop-intro" aria-labelledby="shop-title">
+<h2 id="shop-title">{% translate "Run a sample shop" %}</h2>
+<p>{% translate "Try a sale and restock in under a minute, without changing any data." %}</p>
+<a href="{% url 'demo_shop' %}">{% translate "Start the shop walkthrough" %}</a>
+</section>
 <nav aria-label="Demo modules" class="cards">
 {% for key, label in modules %}<a href="{% url 'demo_module' key %}">{{ label }}</a>{% endfor %}
 </nav>
