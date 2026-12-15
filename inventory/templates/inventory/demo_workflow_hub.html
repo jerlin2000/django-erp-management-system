@@ -1,0 +1,27 @@
+{% extends "inventory/demo_base.html" %}{% load i18n %}
+{% block title %}{% translate "Workflow Studio" %} | BIZORVIA ERP{% endblock %}
+{% block body %}
+<main>
+<a class="back" href="{% url 'dashboard' %}">{% translate "Back to Inventory" %}</a>
+<section class="hero">
+<div><p class="eyebrow">ERP / {% translate "Practice workspace" %}</p>
+<h1>{% translate "Workflow Studio" %}</h1>
+<p>{% translate "Try a complete business process with sample data. Nothing is saved." %}</p></div>
+</section>
+<section class="workflow-grid" aria-label="{% translate 'Available workflows' %}">
+<article class="panel workflow-card">
+<p class="eyebrow">01 / {% translate "Commerce" %}</p>
+<h2>{% translate "Order to payment" %}</h2>
+<p>{% translate "Receive stock, sell it, and see the remaining invoice balance after a sample payment." %}</p>
+<a class="btn" href="{% url 'demo_workflow' 'order-to-payment' %}">{% translate "Try order to payment" %}</a>
+</article>
+<article class="panel workflow-card">
+<p class="eyebrow">02 / {% translate "People" %}</p>
+<h2>{% translate "Attendance to payroll" %}</h2>
+<p>{% translate "Calculate sample pay from working days, unpaid leave, an allowance, and deductions." %}</p>
+<a class="btn" href="{% url 'demo_workflow' 'payroll' %}">{% translate "Try attendance to payroll" %}</a>
+</article>
+</section>
+<div class="navstrip">{% include "inventory/demo_nav.html" %}{% include "inventory/demo_locale.html" %}</div>
+</main>
+{% endblock %}

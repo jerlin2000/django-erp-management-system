@@ -5,6 +5,11 @@
 <a class="back" href="{% url 'dashboard' %}"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3m4-4L3 8l4 4"/></svg> {% translate "Back to Inventory" %}</a>
 <header class="subhero"><p class="eyebrow">ERP / {% translate "Workspace" %}</p><h1>{{ module_title }}</h1><p class="muted">{{ intro }}</p></header>
 <div class="navstrip">{% include "inventory/demo_nav.html" %}{% include "inventory/demo_locale.html" %}</div>
+{% if key == 'purchases' or key == 'sales' or key == 'invoices' %}
+<p><a class="btn secondary" href="{% url 'demo_workflow' 'order-to-payment' %}">{% translate "Try order to payment" %}</a></p>
+{% elif key == 'employees' or key == 'leave' or key == 'payroll' %}
+<p><a class="btn secondary" href="{% url 'demo_workflow' 'payroll' %}">{% translate "Try attendance to payroll" %}</a></p>
+{% endif %}
 <section class="panel"><form class="filters" method="get" role="search" aria-label="Filter records">
 <label class="query">Search sample records<input name="q" type="search" value="{{ query }}" maxlength="100"></label>
 {% if key == 'analytics' %}<label>Period<select name="period">

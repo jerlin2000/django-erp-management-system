@@ -52,3 +52,17 @@ tbody tr:last-child td{border-bottom:0}th{background:#edf3ee;color:#39574a;font-
 .module-table .detail-label{display:block}
 .module-table .empty{grid-column:1/-1}
 }
+.workflow-grid,.workflow-form,.workflow-stages{display:grid;gap:.8rem}
+.workflow-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.workflow-form,.workflow-stages{grid-template-columns:repeat(3,minmax(0,1fr))}
+.workflow-stages{margin-top:.75rem}
+.workflow-card{display:flex;flex-direction:column;align-items:flex-start}
+.workflow-card p:not(.eyebrow){flex:1}
+.stage-data{display:grid;gap:.5rem;margin:.75rem 0 0}
+.stage-data div{padding:.4rem 0;border-bottom:1px solid var(--line)}
+.stage-data dt{font-size:.85rem;color:var(--muted)}
+.stage-data dd{margin:0;font-weight:750;font-variant-numeric:tabular-nums}
+.hero-actions{display:flex;gap:.55rem;flex-wrap:wrap}
+.hero .hero-actions .secondary{background:transparent;color:white;border-color:#abd5bc}
+@media(max-width:42rem){.workflow-grid,.workflow-stages{grid-template-columns:1fr}.workflow-form{grid-template-columns:repeat(2,minmax(0,1fr))}.workflow-form>div:first-child{grid-column:1/-1}}
+@media(max-width:24rem){.workflow-form{grid-template-columns:1fr}}

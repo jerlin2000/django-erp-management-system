@@ -49,3 +49,8 @@ Open **Start the shop walkthrough** on the demo dashboard to simulate a sale
 and a restock. It previews the stock changes and the reorder threshold before
 and after the restock without saving transactions. Use the dashboard language
 picker for the Tamil walkthrough.
+
+The public **Workflow Studio** connects receiving, sales, invoicing and
+payment in one simulation and includes a separate attendance-to-payroll
+preview. Both use fictional records, export their calculated results as CSV,
+and support printing to PDF. Neither writes transactions or payroll data.

@@ -169,3 +169,180 @@ msgstr "வரலாறு"
 
 msgid "Stock history"
 msgstr "இருப்பு வரலாறு"
+
+msgid "Workflow Studio"
+msgstr "செயல்முறை பயிற்சி"
+
+msgid "Practice workspace"
+msgstr "பயிற்சித் தளம்"
+
+msgid "Try a complete business process with sample data. Nothing is saved."
+msgstr "மாதிரித் தரவைக் கொண்டு ஒரு முழு வணிகச் செயல்முறையை முயன்று பாருங்கள். எதுவும் சேமிக்கப்படாது."
+
+msgid "Available workflows"
+msgstr "கிடைக்கும் செயல்முறைகள்"
+
+msgid "Order to payment"
+msgstr "ஆர்டர் முதல் பணம் பெறுதல் வரை"
+
+msgid "Receive stock, sell it, and see the remaining invoice balance after a sample payment."
+msgstr "சரக்கைப் பெற்று விற்ற பின், மாதிரிப் பணம் செலுத்தியதில் மீதமுள்ள விலைப்பட்டியல் தொகையைப் பாருங்கள்."
+
+msgid "Try order to payment"
+msgstr "ஆர்டர் முதல் பணம் பெறுதல் வரை முயன்று பாருங்கள்"
+
+msgid "Attendance to payroll"
+msgstr "வருகைப் பதிவு முதல் ஊதியம் வரை"
+
+msgid "Calculate sample pay from working days, unpaid leave, an allowance, and deductions."
+msgstr "வேலை நாட்கள், ஊதியமில்லா விடுப்பு, படி மற்றும் பிடித்தத்தைக் கொண்டு மாதிரி ஊதியத்தைக் கணக்கிடுங்கள்."
+
+msgid "Try attendance to payroll"
+msgstr "வருகைப் பதிவு முதல் ஊதியம் வரை முயன்று பாருங்கள்"
+
+msgid "Back to Workflow Studio"
+msgstr "செயல்முறை பயிற்சிக்குத் திரும்புங்கள்"
+
+msgid "Fictional inputs only. No transactions, payments, or payroll records are saved."
+msgstr "மாதிரித் தரவு மட்டும். பரிவர்த்தனை, பணம் செலுத்துதல், ஊதியப் பதிவு எதுவும் சேமிக்கப்படாது."
+
+msgid "This is a simplified pay example, not a statutory payroll calculation."
+msgstr "இது எளிய ஊதிய மாதிரி; சட்டப்படி செய்யப்படும் ஊதியக் கணக்கீடு அல்ல."
+
+msgid "This single-item invoice example excludes tax and discounts."
+msgstr "ஒரு பொருளுக்கான இந்த மாதிரி விலைப்பட்டியலில் வரியும் தள்ளுபடியும் சேர்க்கப்படவில்லை."
+
+msgid "Set up an example"
+msgstr "மாதிரியை அமைக்கவும்"
+
+msgid "Preview workflow"
+msgstr "செயல்முறை முடிவைப் பாருங்கள்"
+
+msgid "Sample result"
+msgstr "மாதிரி முடிவு"
+
+msgid "Download sample CSV"
+msgstr "மாதிரி CSV பதிவிறக்கம்"
+
+msgid "Step"
+msgstr "படி"
+
+msgid "To keep a PDF copy, use Print in your browser."
+msgstr "PDF நகலைப் பெற, உலாவியில் அச்சிடும் விருப்பத்தைப் பயன்படுத்துங்கள்."
+
+msgid "Check the highlighted fields above."
+msgstr "மேலே சுட்டிக்காட்டப்பட்ட புலங்களைச் சரிபாருங்கள்."
+
+msgid "Your preview will appear here."
+msgstr "முன்னோட்டம் இங்கே தோன்றும்."
+
+msgid "Explore related modules"
+msgstr "தொடர்புடைய பிரிவுகளைப் பாருங்கள்"
+
+msgid "Open Workflow Studio"
+msgstr "செயல்முறை பயிற்சியைத் திறக்கவும்"
+
+msgid "Units received"
+msgstr "பெற்ற எண்ணிக்கை"
+
+msgid "Units sold"
+msgstr "விற்ற எண்ணிக்கை"
+
+msgid "Sale price per unit (INR)"
+msgstr "ஒரு பொருளின் விற்பனை விலை (ரூ.)"
+
+msgid "Customer payment (INR)"
+msgstr "வாடிக்கையாளர் செலுத்திய தொகை (ரூ.)"
+
+msgid "Units sold cannot exceed available stock."
+msgstr "விற்கும் எண்ணிக்கை கையிருப்பை விட அதிகமாக இருக்க முடியாது."
+
+msgid "Payment cannot exceed the sample invoice total."
+msgstr "செலுத்தும் தொகை மாதிரி விலைப்பட்டியல் மொத்தத்தை விட அதிகமாக இருக்க முடியாது."
+
+msgid "Sample employee"
+msgstr "மாதிரிப் பணியாளர்"
+
+msgid "Scheduled workdays"
+msgstr "திட்டமிட்ட வேலை நாட்கள்"
+
+msgid "Unpaid days"
+msgstr "ஊதியமில்லா நாட்கள்"
+
+msgid "Allowance (INR)"
+msgstr "படி (ரூ.)"
+
+msgid "Other deduction (INR)"
+msgstr "பிற பிடித்தம் (ரூ.)"
+
+msgid "Unpaid days cannot exceed scheduled workdays."
+msgstr "ஊதியமில்லா நாட்கள் திட்டமிட்ட வேலை நாட்களை விட அதிகமாக இருக்க முடியாது."
+
+msgid "The deduction cannot exceed the calculated pay."
+msgstr "பிடித்தத் தொகை கணக்கிட்ட ஊதியத்தை விட அதிகமாக இருக்க முடியாது."
+
+msgid "Receiving"
+msgstr "சரக்கு வரவு"
+
+msgid "Available to sell"
+msgstr "விற்பனைக்குக் கிடைக்கும் எண்ணிக்கை"
+
+msgid "Stock after sale"
+msgstr "விற்பனைக்குப் பின் இருப்பு"
+
+msgid "Units remaining"
+msgstr "மீதமுள்ள எண்ணிக்கை"
+
+msgid "Stock status"
+msgstr "இருப்பு நிலை"
+
+msgid "Invoice and payment"
+msgstr "விலைப்பட்டியலும் பணம் செலுத்துதலும்"
+
+msgid "Invoice total (INR)"
+msgstr "விலைப்பட்டியல் மொத்தம் (ரூ.)"
+
+msgid "Payment received (INR)"
+msgstr "பெற்ற தொகை (ரூ.)"
+
+msgid "Balance due (INR)"
+msgstr "செலுத்த வேண்டிய மீதித் தொகை (ரூ.)"
+
+msgid "Invoice status"
+msgstr "விலைப்பட்டியல் நிலை"
+
+msgid "Paid in full"
+msgstr "முழுத் தொகையும் செலுத்தப்பட்டது"
+
+msgid "Balance outstanding"
+msgstr "செலுத்த வேண்டிய தொகை உள்ளது"
+
+msgid "Attendance"
+msgstr "வருகைப் பதிவு"
+
+msgid "Paid days"
+msgstr "ஊதியத்திற்குரிய நாட்கள்"
+
+msgid "Earnings and deductions"
+msgstr "வருவாயும் பிடித்தங்களும்"
+
+msgid "Base salary (INR)"
+msgstr "அடிப்படைச் சம்பளம் (ரூ.)"
+
+msgid "Unpaid leave deduction (INR)"
+msgstr "ஊதியமில்லா விடுப்புக்கான பிடித்தம் (ரூ.)"
+
+msgid "Pay summary"
+msgstr "ஊதியச் சுருக்கம்"
+
+msgid "Gross sample pay (INR)"
+msgstr "மாதிரி மொத்த ஊதியம் (ரூ.)"
+
+msgid "Net sample pay (INR)"
+msgstr "மாதிரி நிகர ஊதியம் (ரூ.)"
+
+msgid "Receive stock, sell items, preview an invoice, and see what the customer still owes."
+msgstr "சரக்கைப் பெற்று விற்று, விலைப்பட்டியலையும் வாடிக்கையாளர் செலுத்த வேண்டிய மீதித் தொகையையும் பாருங்கள்."
+
+msgid "See how unpaid days, an allowance, and a deduction change sample take-home pay."
+msgstr "ஊதியமில்லா நாட்கள், படி மற்றும் பிடித்தம் நிகர ஊதியத்தை எப்படி மாற்றுகின்றன என்று பாருங்கள்."

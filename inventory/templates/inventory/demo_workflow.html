@@ -1,0 +1,46 @@
+{% extends "inventory/demo_base.html" %}{% load i18n %}
+{% block title %}{{ workflow_title }} | BIZORVIA ERP{% endblock %}
+{% block body %}
+<main>
+<a class="back screen-only" href="{% url 'demo_workflows' %}">{% translate "Back to Workflow Studio" %}</a>
+<header class="subhero">
+<p class="eyebrow">ERP / {% translate "Workflow Studio" %}</p><h1>{{ workflow_title }}</h1><p>{{ intro }}</p>
+<p class="muted">{% translate "Fictional inputs only. No transactions, payments, or payroll records are saved." %}</p>
+</header>
+{% if kind == 'payroll' %}<p class="muted">{% translate "This is a simplified pay example, not a statutory payroll calculation." %}</p>
+{% else %}<p class="muted">{% translate "This single-item invoice example excludes tax and discounts." %}</p>{% endif %}
+<section class="panel screen-only" aria-labelledby="setup-title">
+<h2 id="setup-title">{% translate "Set up an example" %}</h2>
+<form action="{% url 'demo_workflow' kind %}#result" method="get">
+{{ form.non_field_errors }}
+<div class="workflow-form">
+{% for field in form %}<div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>{% endfor %}
+</div>
+<div class="actions">
+<button type="submit">{% translate "Preview workflow" %}</button>
+<a class="btn secondary" href="{% url 'demo_workflow' kind %}">{% translate "Reset example" %}</a>
+</div>
+</form>
+</section>
+<section id="result" aria-labelledby="result-title">
+{% if sections %}
+<div class="panel-head"><h2 id="result-title">{% translate "Sample result" %}: {{ name }}</h2>
+<a class="btn secondary screen-only" href="{{ export }}">{% translate "Download sample CSV" %}</a></div>
+<div class="workflow-stages">
+{% for title, rows in sections %}
+<article class="panel">
+<p class="eyebrow">{% translate "Step" %} {{ forloop.counter }}</p><h2>{{ title }}</h2>
+<dl class="stage-data">{% for field, value in rows %}<div><dt>{{ field }}</dt><dd>{{ value }}</dd></div>{% endfor %}</dl>
+</article>
+{% endfor %}
+</div>
+<p class="muted screen-only">{% translate "To keep a PDF copy, use Print in your browser." %}</p>
+{% else %}
+<h2 id="result-title" class="muted">{% if form.errors %}{% translate "Check the highlighted fields above." %}{% else %}{% translate "Your preview will appear here." %}{% endif %}</h2>
+{% endif %}
+</section>
+<section class="panel screen-only"><h2>{% translate "Explore related modules" %}</h2><div class="actions">
+{% for key, label in related %}<a class="btn secondary" href="{% url 'demo_module' key %}">{{ label }}</a>{% endfor %}
+</div></section>
+</main>
+{% endblock %}

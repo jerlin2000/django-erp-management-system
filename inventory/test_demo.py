@@ -186,3 +186,71 @@ class DemoTests(TestCase):
         self.assertContains(filtered_module, "INV-DEMO-101")
         self.assertNotContains(filtered_module, "INV-DEMO-102")
         self.assertContains(filtered_module, "Download matching CSV")
+
+    def test_workflow_links_and_demo_only_routes(self):
+        self.assertContains(self.client.get("/"), "/workflows/")
+        self.assertContains(self.client.get("/workflows/"), "Order to payment")
+        self.assertContains(self.client.get("/modules/payroll/"), "/workflows/payroll/")
+        self.assertEqual(self.client.get("/workflows/unknown/").status_code, 404)
+        for url in ("/workflows/", "/workflows/order-to-payment/", "/workflows/payroll/"):
+            self.assertEqual(self.client.head(url).status_code, 200)
+            self.assertEqual(self.client.post(url).status_code, 405)
+
+    @override_settings(ROOT_URLCONF="erp.urls")
+    def test_workflows_not_mounted_on_private_erp(self):
+        self.assertEqual(self.client.get("/workflows/").status_code, 404)
+        self.assertEqual(self.client.get("/workflows/payroll/").status_code, 404)
+
+    def test_order_to_payment_connects_receipt_stock_and_invoice(self):
+        seed()
+        url = "/workflows/order-to-payment/"
+        data = {"product": "DEMO-002", "received": 10, "sold": 8, "price": "15.00", "paid": "85.00"}
+        result = self.client.get(url, data)
+        self.assertContains(result, "Sample result")
+        self.assertContains(result, "<dd>7</dd>")
+        self.assertContains(result, "<dd>120.00</dd>")
+        self.assertContains(result, "<dd>35.00</dd>")
+        csv = self.client.get(url, {**data, "format": "csv"})
+        self.assertEqual(csv.headers["Content-Type"], "text/csv; charset=utf-8")
+        self.assertContains(csv, "Balance due (INR),35.00")
+        self.assertEqual(Transaction.objects.count(), 8)
+        self.assertEqual({p.sku: n for p, n in inventory_rows()}["DEMO-002"], 5)
+
+    def test_trade_workflow_handles_exact_stock_and_full_payment(self):
+        seed()
+        result = self.client.get("/workflows/order-to-payment/", {
+            "product": "DEMO-003", "received": 1, "sold": 1, "price": "0.99", "paid": "0.99"
+        })
+        self.assertContains(result, "Paid in full")
+        self.assertContains(result, "Reorder needed")
+        self.assertContains(result, "<dd>0.00</dd>")
+
+    def test_trade_workflow_rejects_bad_quantities_and_unbalanced_invoice(self):
+        seed()
+        url = "/workflows/order-to-payment/"
+        data = {"product": "DEMO-002", "received": 1, "sold": 7, "price": "10", "paid": "0"}
+        self.assertContains(self.client.get(url, data), "Units sold cannot exceed available stock.")
+        self.assertContains(self.client.get(url, {**data, "sold": 5, "paid": "50.01"}), "Payment cannot exceed")
+        bad = self.client.get(url, {**data, "product": "private-001", "price": "NaN", "format": "csv"})
+        self.assertNotContains(bad, "Download sample CSV")
+
+    def test_payroll_prorates_and_rejects_invalid_input(self):
+        url = "/workflows/payroll/"
+        data = {"employee": "EMP-DEMO-01", "workdays": 20, "unpaid": 2, "allowance": "500", "deduction": "200"}
+        result = self.client.get(url, data)
+        self.assertContains(result, "<dd>16500.00</dd>")
+        csv = self.client.get(url, {**data, "format": "csv"})
+        self.assertContains(csv, "Net sample pay (INR),16500.00")
+        self.assertContains(self.client.get(url, {**data, "workdays": 7, "unpaid": 1}), "<dd>2571.43</dd>")
+        self.assertContains(self.client.get(url, {**data, "unpaid": 21}), "Unpaid days cannot exceed")
+        self.assertContains(self.client.get(url, {**data, "deduction": "20000"}), "The deduction cannot exceed")
+
+    def test_workflow_tamil_labels_and_same_calculation(self):
+        self.client.cookies["django_language"] = "ta"
+        self.assertContains(self.client.get("/workflows/"), "செயல்முறை பயிற்சி")
+        payroll = self.client.get("/workflows/payroll/", {
+            "employee": "EMP-DEMO-01", "workdays": 20, "unpaid": 2, "allowance": "500", "deduction": "200"
+        })
+        self.assertEqual(payroll.headers["Content-Language"], "ta")
+        self.assertContains(payroll, "மாதிரி நிகர ஊதியம்")
+        self.assertContains(payroll, "<dd>16500.00</dd>")
