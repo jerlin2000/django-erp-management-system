@@ -34,3 +34,13 @@ python manage.py runserver
 
 ## Project Status
 Development prototype. Runtime testing pending.
+
+## Public Render demo
+
+The dedicated demo settings create a disposable SQLite database containing
+fictional records. Inventory, sales, purchases, stock history, invoices,
+customers, suppliers, workforce, employee directory, My work, leave, payroll, finance, analytics, role
+examples and the ERP guide are read-only. Search and CSV downloads work
+against sample records. The demo does not send OTPs, change permissions,
+approve leave, post payments, restore backups, or call a cloud AI service.
+The ordinary Django settings keep the existing staff authentication.

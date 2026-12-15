@@ -76,3 +76,26 @@ class DemoTests(TestCase):
     @override_settings(ROOT_URLCONF="erp.urls")
     def test_showcase_routes_are_not_mounted_in_private_erp(self):
         self.assertEqual(self.client.get("/modules/sales/").status_code, 404)
+
+    def test_analytics_period_and_export_match(self):
+        from datetime import timedelta
+
+        from django.utils import timezone
+
+        seed()
+        distant = timezone.now() - timedelta(days=95)
+        Transaction.objects.filter(product__sku="DEMO-001").update(created_at=distant)
+        url = "/modules/analytics/"
+        date = timezone.localtime(distant).date().isoformat()
+        self.assertContains(self.client.get(url), date)
+        self.assertNotContains(self.client.get(url, {"period": "90"}), date)
+        self.assertContains(self.client.get(url, {"period": "365", "format": "csv"}), date)
+
+    def test_inventory_has_per_item_reorder_levels_and_history(self):
+        seed()
+        page = self.client.get("/", {"q": "DEMO-002", "stock": "low"})
+        self.assertContains(page, "Reorder level")
+        self.assertContains(page, "/modules/activity/?q=DEMO-002")
+        history = self.client.get("/modules/activity/", {"q": "DEMO-002"})
+        self.assertContains(history, "Packing Tape")
+        self.assertNotContains(history, "Shipping Box")

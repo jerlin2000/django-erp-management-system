@@ -14,7 +14,7 @@ border:1px solid #5275a1;border-radius:.6rem;padding:.6rem .8rem;text-decoration
 a[aria-current=page],button{background:#1d4ed8;color:white}button{cursor:pointer}
 a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #7dd3fc;outline-offset:3px}
 form{display:flex;flex-wrap:wrap;align-items:end;gap:8px;margin:16px 0}label{display:grid;gap:4px}
-input{min-width:0;max-width:100%;padding:.6rem;background:#1e293b;border:1px solid #64748b;color:white;border-radius:.6rem;font:inherit}
+input,select{min-width:0;max-width:100%;padding:.6rem;background:#1e293b;border:1px solid #64748b;color:white;border-radius:.6rem;font:inherit}
 .scroll{overflow-x:auto;border:1px solid #475569;border-radius:12px}table{border-collapse:collapse;width:100%;text-align:start}
 th,td{padding:.75rem;text-align:start;border-bottom:1px solid #475569}th{background:#1e3a5f}
 </style>
@@ -26,9 +26,15 @@ th,td{padding:.75rem;text-align:start;border-bottom:1px solid #475569}th{backgro
 </nav>
 <form method="get" role="search" aria-label="Filter records">
 <label>Search sample records<input name="q" type="search" value="{{ query }}" maxlength="100"></label>
-<button type="submit">Search</button>
-{% if query %}<a href="{% url 'demo_module' key %}">Clear</a>{% endif %}
-<a href="?format=csv{% if query %}&amp;q={{ query|urlencode }}{% endif %}">Download matching CSV</a>
+{% if key == 'analytics' %}<label>Period<select name="period">
+<option value="">All dates</option>
+<option value="30"{% if period == "30" %} selected{% endif %}>30 days</option>
+<option value="90"{% if period == "90" %} selected{% endif %}>90 days</option>
+<option value="365"{% if period == "365" %} selected{% endif %}>1 year</option>
+</select></label>{% endif %}
+<button type="submit">Apply filters</button>
+{% if query or period %}<a href="{% url 'demo_module' key %}">Clear</a>{% endif %}
+<a href="?format=csv{% if query %}&amp;q={{ query|urlencode }}{% endif %}{% if period %}&amp;period={{ period }}{% endif %}">Download matching CSV</a>
 </form>
 <div class="scroll" tabindex="0" aria-label="{{ module_title }} table">
 <table aria-label="{{ module_title }}"><thead><tr>{% for column in columns %}<th scope="col">{{ column }}</th>{% endfor %}</tr></thead>

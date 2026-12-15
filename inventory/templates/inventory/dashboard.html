@@ -145,9 +145,19 @@ th { background: #2563eb; }
 <th>{% translate "Product" %}</th>
 <th>{% translate "Stock" %}</th>
 <th>{% translate "Status" %}</th>
+{% if public_demo %}<th>Reorder level</th><th>History</th>{% endif %}
 </tr>
 </thead>
 <tbody>
+{% if public_demo %}
+{% for product, stock, reorder, stock_label in demo_inventory_details %}
+<tr><td>{{ product.sku }}</td><td>{{ product.name }}</td><td>{{ stock }}</td>
+<td{% if stock > reorder %} class="good"{% elif stock > 0 %} class="low"{% endif %}>{{ stock_label }}</td>
+<td>{{ reorder }}</td><td><a href="{% url 'demo_module' 'activity' %}?q={{ product.sku|urlencode }}">Stock history</a></td></tr>
+{% empty %}
+<tr><td colspan="6">{% if total_products %}{% translate "No products match the filters." %}{% else %}{% translate "No products available" %}{% endif %}</td></tr>
+{% endfor %}
+{% else %}
 {% for product, stock in rows %}
 <tr>
 <td>{{ product.sku }}</td>
@@ -168,6 +178,7 @@ th { background: #2563eb; }
 <td colspan="4">{% if public_demo and total_products %}{% translate "No products match the filters." %}{% else %}{% translate "No products available" %}{% endif %}</td>
 </tr>
 {% endfor %}
+{% endif %}
 </tbody>
 </table></div>
 </main>

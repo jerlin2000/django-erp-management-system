@@ -24,22 +24,27 @@ def dashboard(request):
     if selected not in statuses:
         selected = ""
 
-    def status(units):
-        return "in" if units > 10 else "low" if units > 0 else "out"
+    reorder_levels = {"DEMO-001": 12, "DEMO-002": 5, "DEMO-003": 3, "DEMO-004": 20}
+
+    def status(product, units):
+        if units <= 0:
+            return "out"
+        return "low" if units <= reorder_levels.get(product.sku, 5) else "in"
 
     search = query.casefold()
     rows = [
         (product, units) for product, units in all_rows
-        if (not selected or status(units) == selected)
+        if (not selected or status(product, units) == selected)
         and (not search or search in product.sku.casefold() or search in product.name.casefold())
     ]
     return render(request, "inventory/dashboard.html", {
         "rows": rows,
+        "demo_inventory_details": [(p, n, reorder_levels.get(p.sku, 5), statuses[status(p, n)]) for p, n in rows],
         "public_demo": True,
         "modules": MODULES,
         "total_products": len(all_rows),
-        "low_products": sum(status(units) == "low" for _, units in all_rows),
-        "out_products": sum(status(units) == "out" for _, units in all_rows),
+        "low_products": sum(status(p, units) == "low" for p, units in all_rows),
+        "out_products": sum(status(p, units) == "out" for p, units in all_rows),
         "stock_statuses": statuses.items(),
         "selected_stock": selected,
         "inventory_query": query,

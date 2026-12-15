@@ -1,7 +1,9 @@
 """Sample workflows for the public demo. No production services are called."""
 import csv
+from datetime import timedelta
 from decimal import Decimal
 
+from django.utils import timezone
 from django.http import Http404, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_safe
@@ -13,7 +15,9 @@ MODULES = (
     ("sales", "Sales"), ("purchases", "Purchases"), ("invoices", "Invoices"),
     ("customers", "Customers"), ("suppliers", "Suppliers"),
     ("workforce", "Workforce"), ("leave", "Leave"), ("payroll", "Payroll"),
-    ("finance", "Finance"), ("activity", "Stock history"),
+    ("finance", "Finance"), ("analytics", "Analytics"), ("activity", "Stock history"),
+    ("access", "Role explorer"), ("guide", "ERP guide"),
+    ("employees", "Employees"), ("my-work", "My work"),
 )
 LABELS = dict(MODULES)
 INVOICES = (
@@ -28,10 +32,24 @@ def money(value):
     return f"{value:,.2f}"
 
 
-def data(key):
-    if key in {"sales", "purchases", "activity", "finance"}:
+def data(key, period=""):
+    if key in {"sales", "purchases", "activity", "finance", "analytics"}:
         records = list(Transaction.objects.filter(product__sku__startswith="DEMO-")
                        .select_related("product").order_by("-created_at", "-pk"))
+        if key == "analytics":
+            if period:
+                first_day = timezone.localdate() - timedelta(days=int(period) - 1)
+                records = [r for r in records if timezone.localtime(r.created_at).date() >= first_day]
+            buckets = {}
+            for entry in records:
+                day = timezone.localtime(entry.created_at).date().isoformat()
+                totals = buckets.setdefault(day, {"sale": D("0"), "purchase": D("0"), "units": 0})
+                totals[entry.kind] += entry.quantity * entry.unit_price
+                totals["units"] += entry.quantity
+            return "Daily sample sales and purchasing trends in INR.", (
+                "Date", "Sales", "Purchases", "Units moved"), [
+                (date, money(t["sale"]), money(t["purchase"]), t["units"])
+                for date, t in sorted(buckets.items(), reverse=True)]
         if key == "finance":
             sales = sum((r.quantity * r.unit_price for r in records if r.kind == "sale"), D("0"))
             purchases = sum((r.quantity * r.unit_price for r in records if r.kind == "purchase"), D("0"))
@@ -66,6 +84,14 @@ def data(key):
             "Staff", "Department", "Work mode", "Punch in", "Punch out"), [
             (EMPLOYEES[0][1], EMPLOYEES[0][2], "Onsite", "09:00", "17:00"),
             (EMPLOYEES[1][1], EMPLOYEES[1][2], "Work from home", "09:30", "17:30")]
+    if key == "employees":
+        return "Fictional staff directory with no contact or payroll account details.", (
+            "Staff ID", "Staff", "Department"), [(code, name, dept) for code, name, dept, _ in EMPLOYEES]
+    if key == "my-work":
+        return "Sample employee view for Asha Demo. This page does not save punches or requests.", (
+            "Item", "Sample status"), [("Current work mode", "Onsite"), ("Punch in", "09:00"),
+            ("Punch out", "17:00"), ("Leave request", "Approved · 2027-01-12"),
+            ("Net pay (INR)", money(EMPLOYEES[0][3]))]
     if key == "leave":
         return "Sample leave requests and approval states.", ("Staff", "Type", "Date", "Status"), [
             ("Asha Demo", "Annual leave", "2027-01-12", "Approved"),
@@ -74,12 +100,31 @@ def data(key):
         return "Fictional payroll records. No employee or payment account information.", (
             "Staff ID", "Staff", "Department", "Net pay (INR)"), [
             (code, name, dept, money(net)) for code, name, dept, net in EMPLOYEES]
+    if key == "access":
+        return "An illustration of possible permissions, not live account access.", (
+            "Example role", "Example responsibility", "Scope"), [
+            ("Founder", "Review company-wide reports and oversee admins", "All departments"),
+            ("Administrator", "Manage delegated modules and review leave", "Assigned country and modules"),
+            ("Manager", "Review team activity and stock", "Assigned teams"),
+            ("Employee", "Punch in, request leave, and view own salary", "Own records")]
+    if key == "guide":
+        return "Search the built-in ERP guide. No external AI, login or chat memory.", (
+            "Topic", "Where to go", "What you can learn"), [
+            ("Low stock", "Inventory → Low stock", "Find products to reorder"),
+            ("History", "Stock history", "Review recorded purchases and sales"),
+            ("Invoices", "Invoices", "Check due dates and outstanding balances"),
+            ("Payroll", "Payroll", "Review sample net pay by employee"),
+            ("Attendance", "Workforce", "Compare onsite and remote shifts"),
+            ("Permissions", "Role explorer", "Compare example access by role")]
     raise Http404
 
 
 @require_safe
 def module(request, key):
-    intro, columns, rows = data(key)
+    period = request.GET.get("period", "") if key == "analytics" else ""
+    if period not in {"30", "90", "365"}:
+        period = ""
+    intro, columns, rows = data(key, period)
     q = request.GET.get("q", "").strip()[:100]
     if q:
         term = q.casefold()
@@ -93,5 +138,5 @@ def module(request, key):
         return result
     return render(request, "inventory/demo_module.html", {
         "module_title": LABELS[key], "modules": MODULES, "key": key,
-        "intro": intro, "columns": columns, "rows": rows, "query": q,
+        "intro": intro, "columns": columns, "rows": rows, "query": q, "period": period,
     })
