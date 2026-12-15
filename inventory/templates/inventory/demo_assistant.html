@@ -1,16 +1,14 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ERP assistant demo | BIZORVIA</title>
-<style>
-body{margin:0;background:#0f172a;color:#f8fafc;font:16px/1.55 system-ui,sans-serif}
-main{max-width:44rem;margin:auto;padding:1.5rem}a{color:#a5d9ff}button{display:block;color:white;background:#193457;border:1px solid #5275a1;border-radius:.5rem;padding:.65rem;margin:.5rem 0;text-align:left;font:inherit}button[aria-pressed=true]{background:#1d4ed8}section{background:#1e293b;padding:1rem;margin:1rem 0}button:focus-visible,a:focus-visible{outline:3px solid #7dd3fc}
-</style></head><body><main>
-<a href="{% url 'dashboard' %}">Back to Inventory</a>
-<p>BIZORVIA · Fictional data</p><h1>ERP assistant demo</h1>
+{% extends "inventory/demo_base.html" %}{% load i18n %}
+{% block title %}ERP assistant demo | BIZORVIA ERP{% endblock %}
+{% block body %}
+<main class="narrow">
+<a class="back" href="{% url 'dashboard' %}"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3m4-4L3 8l4 4"/></svg> {% translate "Back to Inventory" %}</a>
+<p class="eyebrow">BIZORVIA / REPORTS</p><h1>ERP assistant demo</h1>
 <p>Choose a question to calculate a result from sample records. This demo uses built-in reports, not a live AI service.</p>
-<form method="get" aria-label="Sample reports">{% for value,label in reports %}
+<section class="panel"><form class="actions" method="get" aria-label="Sample reports">{% for value,label in reports %}
 <button name="report" value="{{ value }}" aria-pressed="{% if value == active_report %}true{% else %}false{% endif %}">{{ label }}</button>
 {% endfor %}</form>
-{% if result %}<section role="status">{{ result }}</section>{% endif %}
-<a href="{% url 'demo_module' 'guide' %}">Browse the ERP guide</a>
-</main></body></html>
+{% if result %}<section class="preview" role="status">{{ result }}</section>{% endif %}
+</section><a href="{% url 'demo_module' 'guide' %}">Browse the ERP guide</a>
+</main>
+{% endblock %}

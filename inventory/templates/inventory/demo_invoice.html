@@ -1,22 +1,18 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{{ number }} | BIZORVIA sample invoice</title>
-<style>
-body{margin:0;background:#0f172a;color:#f8fafc;font:16px/1.5 system-ui,sans-serif}
-main{max-width:40rem;margin:auto;padding:1.5rem}a{color:#a5d9ff}dl{display:grid;grid-template-columns:1fr 1fr;gap:.6rem;border-block:1px solid #64748b;padding:1rem 0}dd{margin:0}
-label{display:block}button,input{font:inherit;padding:.5rem;margin:.25rem 0}input{max-width:90%}.preview{padding:.75rem;background:#1e293b}.error{color:#fecaca}
-@media print{body{background:white;color:black}.screen-only{display:none}}
-</style></head><body><main>
-<a class="screen-only" href="{% url 'demo_module' 'invoices' %}">Back to invoices</a>
-<p>BIZORVIA · Sample invoice · Not payable</p>
+{% extends "inventory/demo_base.html" %}{% load i18n %}
+{% block title %}{{ number }} | BIZORVIA sample invoice{% endblock %}
+{% block body %}
+<main class="narrow">
+<a class="screen-only back" href="{% url 'demo_module' 'invoices' %}">Back to invoices</a>
+<p class="eyebrow">BIZORVIA · Sample invoice · Not payable</p>
 <h1>{{ number }}</h1>
-<dl><dt>Customer</dt><dd>{{ customer }}</dd><dt>Due date</dt><dd>{{ due }}</dd><dt>Total</dt><dd>₹{{ total }}</dd><dt>Paid</dt><dd>₹{{ paid }}</dd><dt>Outstanding</dt><dd>₹{{ balance }}</dd></dl>
-<section class="screen-only" aria-label="Payment preview">
+<section class="panel"><dl class="invoice-data"><dt>Customer</dt><dd>{{ customer }}</dd><dt>Due date</dt><dd>{{ due }}</dd><dt>Total</dt><dd>₹{{ total }}</dd><dt>Paid</dt><dd>₹{{ paid }}</dd><dt>Outstanding</dt><dd>₹{{ balance }}</dd></dl></section>
+<section class="screen-only panel" aria-label="Payment preview">
 <h2>Preview a payment</h2>
 <p>This only calculates a new balance. No payment is taken or saved.</p>
-<form method="get"><label for="amount">Sample amount (INR)</label><input id="amount" name="amount" value="{{ proposed }}" inputmode="decimal" maxlength="11" required>
+<form class="filters" method="get"><label for="amount">Sample amount (INR)<input id="amount" name="amount" value="{{ proposed }}" inputmode="decimal" maxlength="11" required></label>
 <button>Calculate balance</button></form>
 {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
 {% if remaining != None %}<p class="preview" role="status">Balance after sample payment: <strong>₹{{ remaining }}</strong></p>{% endif %}
 <p>Print this sample using your browser’s Print option.</p>
-</section></main></body></html>
+</section></main>
+{% endblock %}

@@ -133,3 +133,39 @@ msgstr "மாதிரி இருப்பு வரலாற்றைப் 
 
 msgid "Try sample invoices"
 msgstr "மாதிரி விலைப்பட்டியலைப் பாருங்கள்"
+
+msgid "Read-only demo"
+msgstr "பார்வைக்கு மட்டும்"
+
+msgid "Sample data"
+msgstr "மாதிரித் தரவு"
+
+msgid "Workspace"
+msgstr "பணியிடம்"
+
+msgid "Find a product, check a reorder, or try a sample sale."
+msgstr "பொருளைத் தேடுங்கள், மீள் ஆர்டரைச் சரிபாருங்கள் அல்லது மாதிரி விற்பனையை முயன்று பாருங்கள்."
+
+msgid "All modules"
+msgstr "அனைத்துப் பிரிவுகள்"
+
+msgid "Commerce"
+msgstr "வணிகம்"
+
+msgid "People"
+msgstr "பணியாளர்கள்"
+
+msgid "Reports"
+msgstr "அறிக்கைகள்"
+
+msgid "Tools"
+msgstr "கருவிகள்"
+
+msgid "Stock list"
+msgstr "இருப்புப் பட்டியல்"
+
+msgid "History"
+msgstr "வரலாறு"
+
+msgid "Stock history"
+msgstr "இருப்பு வரலாறு"

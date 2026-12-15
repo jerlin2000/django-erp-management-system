@@ -1,0 +1,9 @@
+{% load i18n %}{% get_current_language as lang %}{% get_current_language_bidi as rtl %}
+<!doctype html>
+<html lang="{{ lang }}" dir="{% if rtl %}rtl{% else %}ltr{% endif %}">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#102a22"><title>{% block title %}BIZORVIA ERP{% endblock %}</title>
+<style>{% include "inventory/demo_theme.css" %}</style>
+</head><body>
+<header class="topbar"><div class="top-inner"><a class="brand" href="{% url 'dashboard' %}"><span class="brand-mark" aria-hidden="true">B</span>BIZORVIA</a><div class="top-right"><strong>{% translate "Read-only demo" %}</strong> · {% translate "Sample data" %}</div></div></header>
+{% block body %}{% endblock %}</body></html>

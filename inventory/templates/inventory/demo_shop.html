@@ -1,53 +1,20 @@
-{% load i18n %}
-<!doctype html>
-{% get_current_language as language_code %}
-{% get_current_language_bidi as language_bidi %}
-<html lang="{{ language_code }}" dir="{% if language_bidi %}rtl{% else %}ltr{% endif %}">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% translate "Shop walkthrough" %} | BIZORVIA ERP</title>
-<style>
-*{box-sizing:border-box}
-body{margin:0;background:#0b1222;color:#eef4ff;font:1rem/1.55 system-ui,sans-serif}
-main{max-width:66rem;margin:auto;padding:clamp(1rem,4vw,2.5rem)}
-a{color:#a5f3fc;text-underline-offset:.2em}
-h1,h2,h3,p{margin:0 0 .65rem}
-h1{font-size:clamp(2rem,7vw,3.8rem);line-height:1.05}
-header{margin:1.5rem 0;padding:clamp(1rem,4vw,2.4rem);background:linear-gradient(125deg,#193d51,#17243d 65%);border:1px solid #36556a;border-radius:1.25rem}
-.tag{font-size:.8rem;letter-spacing:.13em;font-weight:700;color:#a5f3fc}
-.muted{color:#c6d5e7}
-.panel,.steps li{background:#17243a;border:1px solid #3a4c64;border-radius:1rem;padding:1rem}
-.fields,.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.8rem}
-.fields label{display:block;font-weight:600;margin-bottom:.25rem}
-input,select,button{width:100%;padding:.65rem .75rem;border-radius:.55rem;min-height:44px;font:inherit}
-input,select{background:#0b1222;color:#eef4ff;border:1px solid #71829a}
-:focus-visible{outline:3px solid #fbbf24;outline-offset:3px}
-.actions{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;margin-top:1rem}
-button{width:auto;color:#10263d;background:#a5f3fc;border:0;font-weight:700;cursor:pointer}
-.errorlist,.warning{color:#fcd38b}.errorlist{padding-inline-start:1.2rem}
-.good{color:#a7f3d0}
-.results{margin:1.5rem 0}
-.steps{list-style:none;margin:.8rem 0;padding:0}
-.value{font-size:2rem;font-weight:750}
-.links{display:flex;flex-wrap:wrap;gap:.6rem 1.2rem}
-@media(max-width:42rem){.fields,.steps{grid-template-columns:1fr}button{width:100%}}
-</style>
-</head>
-<body>
-<main>
-<a href="{% url 'dashboard' %}">← {% translate "Back to Inventory" %}</a>
-<header>
-<p class="tag">BIZORVIA ERP · {% translate "SAMPLE SHOP" %}</p>
+{% extends "inventory/demo_base.html" %}{% load i18n %}
+{% block title %}{% translate "Shop walkthrough" %} | BIZORVIA ERP{% endblock %}
+{% block body %}
+<main class="narrow">
+<a class="back" href="{% url 'dashboard' %}"><svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3m4-4L3 8l4 4"/></svg> {% translate "Back to Inventory" %}</a>
+<header class="subhero">
+<p class="eyebrow">BIZORVIA ERP · {% translate "SAMPLE SHOP" %}</p>
 <h1>{% translate "Try a sale and restock" %}</h1>
 <p>{% translate "See how one sale affects stock and when you need to reorder." %}</p>
 <p class="muted">{% translate "Fictional data. Nothing is saved and no payment is taken." %}</p>
 </header>
+<div class="navstrip">{% include "inventory/demo_locale.html" %}</div>
 <section class="panel" aria-labelledby="preview">
 <h2 id="preview">{% translate "Preview a transaction" %}</h2>
 <form method="get">
 {{ form.non_field_errors }}
-<div class="fields">
+<div class="shop-fields">
 {% for field in form %}
 <div>{{ field.label_tag }}{{ field }}{{ field.errors }}</div>
 {% endfor %}
@@ -62,15 +29,15 @@ button{width:auto;color:#10263d;background:#a5f3fc;border:0;font-weight:700;curs
 <section class="results" aria-labelledby="result-title">
 <h2 id="result-title">{% blocktranslate with name=result.product.name %}Stock preview: {{ name }}{% endblocktranslate %}</h2>
 <ol class="steps">
-<li><h3>1. {% translate "Starting stock" %}</h3><div class="value">{{ result.opening }}</div><p>{% translate "Units on hand" %}</p></li>
-<li><h3>2. {% translate "After sale" %}</h3><div class="value" data-result="after-sale">{{ result.after_sale }}</div><p>{{ result.opening }} − {{ result.sale }}</p>
+<li class="panel"><h3>1. {% translate "Starting stock" %}</h3><div class="result-number">{{ result.opening }}</div><p>{% translate "Units on hand" %}</p></li>
+<li class="panel"><h3>2. {% translate "After sale" %}</h3><div class="result-number" data-result="after-sale">{{ result.after_sale }}</div><p>{{ result.opening }} − {{ result.sale }}</p>
 {% if result.reorder_needed %}<p class="warning">{% translate "Reorder needed" %} · {% translate "Reorder level" %}: {{ result.reorder }}</p>
 {% else %}<p class="good">{% translate "Above reorder level" %}</p>{% endif %}</li>
-<li><h3>3. {% translate "After restock" %}</h3><div class="value" data-result="after-restock">{{ result.final }}</div><p>{{ result.after_sale }} + {{ result.restock }}</p>
+<li class="panel"><h3>3. {% translate "After restock" %}</h3><div class="result-number" data-result="after-restock">{{ result.final }}</div><p>{{ result.after_sale }} + {{ result.restock }}</p>
 {% if result.still_low %}<p class="warning">{% translate "Still at or below reorder level" %}</p>
 {% else %}<p class="good">{% translate "Above reorder level" %}</p>{% endif %}</li>
 </ol>
-<div class="links">
+<div class="actions">
 <a href="{% url 'dashboard' %}?q={{ result.product.sku|urlencode }}">{% translate "View unchanged inventory" %}</a>
 <a href="{% url 'demo_module' 'activity' %}?q={{ result.product.sku|urlencode }}">{% translate "View sample stock history" %}</a>
 <a href="{% url 'demo_module' 'invoices' %}">{% translate "Try sample invoices" %}</a>
@@ -78,5 +45,4 @@ button{width:auto;color:#10263d;background:#a5f3fc;border:0;font-weight:700;curs
 </section>
 {% endif %}
 </main>
-</body>
-</html>
+{% endblock %}

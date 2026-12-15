@@ -4,6 +4,7 @@ from datetime import timedelta
 from decimal import Decimal
 
 from django.utils import timezone
+from django.utils.translation import gettext_lazy as _
 from django.http import Http404, HttpResponse
 from django.shortcuts import render
 from django.views.decorators.http import require_safe
@@ -22,6 +23,15 @@ MODULES = (
     ("assistant", "ERP assistant demo"),
 )
 LABELS = dict(MODULES)
+DEMO_GROUPS = tuple(
+    (title, tuple((key, LABELS[key]) for key in keys))
+    for title, keys in (
+        (_("Commerce"), ("sales", "purchases", "invoices", "customers", "suppliers")),
+        (_("People"), ("workforce", "employees", "leave", "payroll", "my-work")),
+        (_("Reports"), ("finance", "analytics", "activity")),
+        (_("Tools"), ("access", "guide", "assistant")),
+    )
+)
 INVOICES = (
     ("INV-DEMO-101", "Harbor Stationery", "2027-01-15", D("119"), D("60")),
     ("INV-DEMO-102", "Cedar Office Supplies", "2027-01-18", D("84"), D("84")),
@@ -144,8 +154,9 @@ def module(request, key):
         writer.writerows(rows)
         return result
     return render(request, "inventory/demo_module.html", {
-        "module_title": LABELS[key], "modules": MODULES, "key": key,
-        "intro": intro, "columns": columns, "rows": rows, "query": q, "period": period,
+        "module_title": LABELS[key], "demo_groups": DEMO_GROUPS, "key": key,
+        "intro": intro, "columns": columns,
+        "display_rows": [list(zip(columns, row)) for row in rows], "query": q, "period": period,
     })
 
 

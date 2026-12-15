@@ -7,7 +7,7 @@ from django.views.i18n import set_language
 from django.utils.translation import gettext as _
 
 from inventory.views import inventory_rows
-from .demo_modules import MODULES, REORDER_LEVELS, assistant_demo, invoice, module
+from .demo_modules import DEMO_GROUPS, REORDER_LEVELS, assistant_demo, invoice, module
 from .demo_shop import shop_walkthrough
 
 
@@ -36,11 +36,10 @@ def dashboard(request):
         if (not selected or status(product, units) == selected)
         and (not search or search in product.sku.casefold() or search in product.name.casefold())
     ]
-    return render(request, "inventory/dashboard.html", {
+    return render(request, "inventory/demo_dashboard.html", {
         "rows": rows,
         "demo_inventory_details": [(p, n, REORDER_LEVELS.get(p.sku, 5), statuses[status(p, n)]) for p, n in rows],
-        "public_demo": True,
-        "modules": MODULES,
+        "demo_groups": DEMO_GROUPS,
         "total_products": len(all_rows),
         "low_products": sum(status(p, units) == "low" for p, units in all_rows),
         "out_products": sum(status(p, units) == "out" for p, units in all_rows),

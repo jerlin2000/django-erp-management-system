@@ -1,0 +1,42 @@
+{% extends "inventory/demo_base.html" %}{% load i18n %}
+{% block title %}{% translate "Inventory Overview" %} | BIZORVIA ERP{% endblock %}
+{% block body %}
+<main>
+<section class="hero" aria-labelledby="inventory-title">
+<div><p class="eyebrow">ERP / {% translate "Workspace" %}</p>
+<h1 id="inventory-title">{% translate "Inventory Overview" %}</h1>
+<p>{% translate "Find a product, check a reorder, or try a sample sale." %}</p></div>
+<a class="btn" href="{% url 'demo_shop' %}">{% translate "Start the shop walkthrough" %} <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a>
+</section>
+<section class="metrics" aria-label="{% translate 'Stock' %}">
+<a class="metric" href="{% url 'dashboard' %}{% if inventory_query %}?q={{ inventory_query|urlencode }}{% endif %}#stock-list" aria-current="{% if not selected_stock %}true{% else %}false{% endif %}"><span>{% translate "Total Products" %}</span><strong>{{ total_products }}</strong></a>
+<a class="metric low" href="{% url 'dashboard' %}?stock=low{% if inventory_query %}&amp;q={{ inventory_query|urlencode }}{% endif %}#stock-list" aria-current="{% if selected_stock == 'low' %}true{% else %}false{% endif %}"><span>{% translate "Low Stock" %}</span><strong>{{ low_products }}</strong></a>
+<a class="metric out" href="{% url 'dashboard' %}?stock=out{% if inventory_query %}&amp;q={{ inventory_query|urlencode }}{% endif %}#stock-list" aria-current="{% if selected_stock == 'out' %}true{% else %}false{% endif %}"><span>{% translate "Out of Stock" %}</span><strong>{{ out_products }}</strong></a>
+</section>
+<div class="navstrip">{% include "inventory/demo_nav.html" %}{% include "inventory/demo_locale.html" %}</div>
+<section class="panel" id="stock-list" aria-labelledby="stock-title">
+<div class="panel-head"><h2 id="stock-title">{% translate "Stock list" %}</h2>
+<p class="count">{% blocktranslate with shown=rows|length total=total_products %}Showing {{ shown }} of {{ total }} products{% endblocktranslate %}</p></div>
+<form action="{% url 'dashboard' %}#stock-list" method="get" class="filters" role="search" aria-label="{% translate 'Inventory Overview' %}">
+<label class="query">{% translate "Search by product or SKU" %}<input type="search" name="q" maxlength="100" value="{{ inventory_query }}"></label>
+<label>{% translate "Status" %}<select name="stock">
+{% for value, label in stock_statuses %}<option value="{{ value }}"{% if value == selected_stock %} selected{% endif %}>{{ label }}</option>{% endfor %}
+</select></label><button type="submit">{% translate "Apply" %}</button>
+{% if selected_stock or inventory_query %}<a class="btn secondary" href="{% url 'dashboard' %}#stock-list">{% translate "Clear filters" %}</a>{% endif %}
+</form>
+<div class="scroll stock-table">
+<table role="table" aria-label="{% translate 'Stock list' %}">
+<thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">{% translate "Product" %} / SKU</th><th role="columnheader" scope="col">{% translate "Stock" %}</th><th role="columnheader" scope="col">{% translate "Reorder level" %}</th><th role="columnheader" scope="col">{% translate "Status" %}</th><th role="columnheader" scope="col">{% translate "History" %}</th></tr></thead>
+<tbody role="rowgroup">
+{% for product, stock, reorder, stock_label in demo_inventory_details %}
+<tr role="row">
+<td role="cell" class="product"><span class="product-name">{{ product.name }}</span><span class="sku">{{ product.sku }}</span></td>
+<td role="cell"><span class="detail-label" aria-hidden="true">{% translate "Stock" %}</span><strong>{{ stock }}</strong></td>
+<td role="cell"><span class="detail-label" aria-hidden="true">{% translate "Reorder level" %}</span>{{ reorder }}</td>
+<td role="cell"><span class="badge{% if stock > reorder %} good{% elif stock > 0 %} low{% endif %}">{{ stock_label }}</span></td>
+<td role="cell" class="history"><a href="{% url 'demo_module' 'activity' %}?q={{ product.sku|urlencode }}">{% translate "Stock history" %} <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h10M9 4l4 4-4 4"/></svg></a></td>
+</tr>
+{% empty %}<tr role="row"><td role="cell" colspan="5" class="empty">{% if total_products %}{% translate "No products match the filters." %}{% else %}{% translate "No products available" %}{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>
+</section></main>
+{% endblock %}

@@ -166,3 +166,23 @@ class DemoTests(TestCase):
         self.assertContains(response, "இருப்பு மாற்றங்களைப் பாருங்கள்")
         self.assertContains(response, "மீண்டும் ஆர்டர் செய்ய வேண்டும்")
         self.assertContains(response, 'data-result="after-restock">13')
+
+    def test_modern_home_groups_all_modules_and_allows_quick_stock_filters(self):
+        from erp.demo_modules import MODULES
+        seed()
+        home = self.client.get("/")
+        self.assertTemplateUsed(home, "inventory/demo_dashboard.html")
+        self.assertContains(home, "BIZORVIA")
+        self.assertContains(home, "All modules")
+        self.assertContains(home, '<details class="module-menu">')
+        self.assertContains(home, '?stock=out#stock-list')
+        groups = [entry for _, group in home.context["demo_groups"] for entry in group]
+        self.assertCountEqual(groups, MODULES)
+        filtered = self.client.get("/?q=DEMO&stock=out")
+        self.assertContains(filtered, "Desk Lamp")
+        self.assertNotContains(filtered, "Packing Tape")
+        self.assertContains(filtered, "?stock=low&amp;q=DEMO#stock-list")
+        filtered_module = self.client.get("/modules/invoices/", {"q": "harbor"})
+        self.assertContains(filtered_module, "INV-DEMO-101")
+        self.assertNotContains(filtered_module, "INV-DEMO-102")
+        self.assertContains(filtered_module, "Download matching CSV")
