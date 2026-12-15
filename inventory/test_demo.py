@@ -254,3 +254,19 @@ class DemoTests(TestCase):
         self.assertEqual(payroll.headers["Content-Language"], "ta")
         self.assertContains(payroll, "மாதிரி நிகர ஊதியம்")
         self.assertContains(payroll, "<dd>16500.00</dd>")
+
+    def test_stock_import_is_preview_only_and_uses_sample_inventory(self):
+        seed()
+        url = "/inventory/import-preview/"
+        self.assertContains(self.client.get("/"), url)
+        response = self.client.get(url)
+        self.assertContains(response, "Stock count preview")
+        self.assertContains(response, '"sku": "DEMO-002", "name": "Packing Tape", "quantity": 5')
+        self.assertIn("connect-src 'none'", response["Content-Security-Policy"])
+        self.assertIn("form-action 'none'", response["Content-Security-Policy"])
+        self.assertEqual(self.client.post(url, {"csv": "sku,counted_stock\nDEMO-002,90"}).status_code, 405)
+        self.assertEqual(Transaction.objects.count(), 8)
+
+    @override_settings(ROOT_URLCONF="erp.urls")
+    def test_stock_import_is_not_a_production_route(self):
+        self.assertEqual(self.client.get("/inventory/import-preview/").status_code, 404)

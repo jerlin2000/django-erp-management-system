@@ -8,6 +8,7 @@ from django.utils.translation import gettext as _
 
 from inventory.views import inventory_rows
 from .demo_modules import DEMO_GROUPS, REORDER_LEVELS, assistant_demo, invoice, module
+from .demo_import import stock_import
 from .demo_shop import shop_walkthrough
 from .demo_workflows import hub, workflow
 
@@ -59,6 +60,7 @@ urlpatterns = [
     path("", dashboard, name="dashboard"),
     path("shop-walkthrough/", shop_walkthrough, name="demo_shop"),
     path("workflows/", hub, name="demo_workflows"),
+    path("inventory/import-preview/", stock_import, name="demo_import"),
     path("workflows/<slug:kind>/", workflow, name="demo_workflow"),
     path("modules/assistant/", assistant_demo, name="demo_assistant"),
     path("modules/invoices/<slug:number>/", invoice, name="demo_invoice"),

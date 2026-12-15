@@ -16,7 +16,7 @@
 </section>
 <div class="navstrip">{% include "inventory/demo_nav.html" %}{% include "inventory/demo_locale.html" %}</div>
 <section class="panel" id="stock-list" aria-labelledby="stock-title">
-<div class="panel-head"><h2 id="stock-title">{% translate "Stock list" %}</h2>
+<div class="panel-head"><h2 id="stock-title">{% translate "Stock list" %}</h2><a class="btn secondary" href="{% url 'demo_import' %}">Preview CSV counts</a>
 <p class="count">{% blocktranslate with shown=rows|length total=total_products %}Showing {{ shown }} of {{ total }} products{% endblocktranslate %}</p></div>
 <form action="{% url 'dashboard' %}#stock-list" method="get" class="filters" role="search" aria-label="{% translate 'Inventory Overview' %}">
 <label class="query">{% translate "Search by product or SKU" %}<input type="search" name="q" maxlength="100" value="{{ inventory_query }}"></label>

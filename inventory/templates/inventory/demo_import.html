@@ -1,0 +1,37 @@
+{% extends "inventory/demo_base.html" %}{% load i18n %}
+{% block title %}Stock count preview | BIZORVIA ERP{% endblock %}
+{% block body %}
+<main>
+<a class="back" href="{% url 'dashboard' %}">{% translate "Back to Inventory" %}</a>
+<section class="hero">
+<div><p class="eyebrow">ERP / Inventory</p><h1>Stock count preview</h1>
+<p>Compare a spreadsheet stock count against the demo inventory.</p></div>
+</section>
+<section class="panel csv-panel" aria-labelledby="csv-title">
+<h2 id="csv-title">Try a sample, or use a CSV</h2>
+<p>Your file stays in this browser. The demo does not upload it or change any inventory.</p>
+<p class="muted">In Excel or Sheets, export as CSV UTF-8. Use the header <code>sku,counted_stock</code>, whole counts from 0 to 9999, and a file up to 32 KB.</p>
+<p class="muted">Sample SKUs: {% for item in stock %}<code>{{ item.sku }}</code>{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+<div class="actions"><button type="button" id="csv-example">Try sample CSV</button></div>
+<div class="csv-inputs">
+<div><label for="csv-file">Select a CSV file</label><input id="csv-file" type="file" accept=".csv,text/csv"></div>
+<div><label for="csv-input">Or paste CSV text</label><textarea id="csv-input" rows="5" maxlength="32768" spellcheck="false" autocomplete="off" placeholder="sku,counted_stock"></textarea></div>
+</div>
+<button type="button" id="csv-preview">Preview counts</button>
+<p id="csv-message" class="muted" role="status" aria-live="polite"></p>
+<ul id="csv-issues" class="error"></ul>
+<noscript><p>Turn on JavaScript to preview counts in this browser.</p></noscript>
+</section>
+<section class="panel" id="csv-output" hidden aria-labelledby="csv-result">
+<div class="panel-head"><h2 id="csv-result">Stock differences</h2>
+<button class="btn secondary" type="button" id="csv-download">Download difference report</button></div>
+<div class="scroll module-table">
+<table role="table">
+<thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col">Product / SKU</th><th role="columnheader" scope="col">Current stock</th><th role="columnheader" scope="col">Counted stock</th><th role="columnheader" scope="col">Difference</th></tr></thead>
+<tbody role="rowgroup" id="csv-rows"></tbody>
+</table></div>
+</section>
+</main>
+{{ stock|json_script:"demo-stock-data" }}
+<script>{% include "inventory/demo_import.js" %}</script>
+{% endblock %}

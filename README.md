@@ -54,3 +54,9 @@ The public **Workflow Studio** connects receiving, sales, invoicing and
 payment in one simulation and includes a separate attendance-to-payroll
 preview. Both use fictional records, export their calculated results as CSV,
 and support printing to PDF. Neither writes transactions or payroll data.
+
+Inventory and Workflow Studio link to a browser-only **Stock count preview**.
+Paste or select a UTF-8 CSV with the headers `sku,counted_stock`, using the
+fictional SKUs listed on the page. The browser compares the counts to sample
+stock and can generate a CSV difference report. Files and counts are not sent
+to the server and the preview never writes stock.

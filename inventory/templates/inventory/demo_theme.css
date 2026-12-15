@@ -66,3 +66,10 @@ tbody tr:last-child td{border-bottom:0}th{background:#edf3ee;color:#39574a;font-
 .hero .hero-actions .secondary{background:transparent;color:white;border-color:#abd5bc}
 @media(max-width:42rem){.workflow-grid,.workflow-stages{grid-template-columns:1fr}.workflow-form{grid-template-columns:repeat(2,minmax(0,1fr))}.workflow-form>div:first-child{grid-column:1/-1}}
 @media(max-width:24rem){.workflow-form{grid-template-columns:1fr}}
+.csv-panel code{background:#ecf2ed;color:#163929;padding:.1rem .25rem;border-radius:.3rem;overflow-wrap:anywhere}
+.csv-inputs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;margin:.8rem 0}
+.csv-inputs label{margin-bottom:.2rem}
+.csv-inputs textarea{width:100%;min-height:6rem;resize:vertical;border:1px solid #a9b9af;border-radius:.55rem;padding:.55rem .65rem;font:.9rem/1.5 ui-monospace,monospace;color:var(--ink);background:#fff}
+#csv-issues:empty{display:none}
+#csv-output .panel-head{margin-bottom:.85rem}
+@media(max-width:42rem){.csv-inputs{grid-template-columns:1fr}}

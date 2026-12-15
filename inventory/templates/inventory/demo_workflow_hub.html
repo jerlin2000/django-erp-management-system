@@ -21,6 +21,11 @@
 <p>{% translate "Calculate sample pay from working days, unpaid leave, an allowance, and deductions." %}</p>
 <a class="btn" href="{% url 'demo_workflow' 'payroll' %}">{% translate "Try attendance to payroll" %}</a>
 </article>
+<article class="panel workflow-card">
+<p class="eyebrow">03 / Inventory</p><h2>Stock count preview</h2>
+<p>Compare a CSV stock count against the demo inventory without uploading your file.</p>
+<a class="btn" href="{% url 'demo_import' %}">Preview CSV counts</a>
+</article>
 </section>
 <div class="navstrip">{% include "inventory/demo_nav.html" %}{% include "inventory/demo_locale.html" %}</div>
 </main>
