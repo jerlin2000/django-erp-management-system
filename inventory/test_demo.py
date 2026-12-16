@@ -270,3 +270,30 @@ class DemoTests(TestCase):
     @override_settings(ROOT_URLCONF="erp.urls")
     def test_stock_import_is_not_a_production_route(self):
         self.assertEqual(self.client.get("/inventory/import-preview/").status_code, 404)
+
+
+@override_settings(ROOT_URLCONF="erp.demo_urls")
+class DemoInstallTests(TestCase):
+    def test_install_page_and_manifest(self):
+        page = self.client.get("/install/")
+        self.assertContains(page, "Add to Home screen")
+        self.assertContains(page, 'href="/demo.webmanifest"')
+        self.assertContains(page, 'register("/demo-sw.js")')
+        response = self.client.get("/demo.webmanifest")
+        self.assertEqual(response["Content-Type"], "application/manifest+json")
+        manifest = response.json()
+        self.assertEqual((manifest["start_url"], manifest["scope"], manifest["display"]),
+                         ("/", "/", "standalone"))
+        self.assertEqual([icon["sizes"] for icon in manifest["icons"]], ["192x192", "512x512"])
+        for icon in manifest["icons"]:
+            asset = self.client.get(icon["src"])
+            self.assertEqual(asset.status_code, 200)
+            self.assertEqual(asset["Content-Type"], "image/png")
+            asset.close()
+
+    def test_only_demo_routes_are_installable(self):
+        for route in ("/install/", "/demo.webmanifest", "/demo-sw.js", "/app-icon-192.png"):
+            self.assertEqual(self.client.post(route).status_code, 405)
+            with self.settings(ROOT_URLCONF="erp.urls"):
+                self.assertEqual(self.client.get(route).status_code, 404)
+        self.assertEqual(self.client.get("/app-icon-100.png").status_code, 404)

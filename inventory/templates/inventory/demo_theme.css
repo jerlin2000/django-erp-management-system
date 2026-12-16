@@ -73,3 +73,11 @@ tbody tr:last-child td{border-bottom:0}th{background:#edf3ee;color:#39574a;font-
 #csv-issues:empty{display:none}
 #csv-output .panel-head{margin-bottom:.85rem}
 @media(max-width:42rem){.csv-inputs{grid-template-columns:1fr}}
+
+.app-entry{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:.8rem}
+.app-entry img,.install-icon{border-radius:.8rem}.app-entry p{margin:0}
+.install-actions{display:flex;flex-wrap:wrap;gap:.55rem;margin-top:1rem}
+.install-actions [hidden],.install-guide [hidden]{display:none}
+.install-guide li+li{margin-top:.45rem}
+@media(max-width:26rem){.app-entry .btn{grid-column:2;justify-self:start}}
+@media(display-mode:standalone){.app-entry{display:none}}

@@ -1,13 +1,14 @@
 """Public showcase routes; Django Admin is deliberately not exposed."""
 from django.http import HttpResponse
 from django.shortcuts import render
-from django.urls import path
+from django.urls import path, re_path
 from django.views.decorators.http import require_safe
 from django.views.i18n import set_language
 from django.utils.translation import gettext as _
 
 from inventory.views import inventory_rows
 from .demo_modules import DEMO_GROUPS, REORDER_LEVELS, assistant_demo, invoice, module
+from . import demo_app
 from .demo_import import stock_import
 from .demo_shop import shop_walkthrough
 from .demo_workflows import hub, workflow
@@ -58,6 +59,10 @@ def health(request):
 
 urlpatterns = [
     path("", dashboard, name="dashboard"),
+    path("install/", demo_app.install, name="demo_install"),
+    path("demo.webmanifest", demo_app.manifest, name="demo_manifest"),
+    re_path(r"^app-icon-(?P<size>192|512)\.png$", demo_app.icon, name="demo_app_icon"),
+    path("demo-sw.js", demo_app.worker, name="demo_app_worker"),
     path("shop-walkthrough/", shop_walkthrough, name="demo_shop"),
     path("workflows/", hub, name="demo_workflows"),
     path("inventory/import-preview/", stock_import, name="demo_import"),

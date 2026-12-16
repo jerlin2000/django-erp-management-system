@@ -1,0 +1,59 @@
+{% extends "inventory/demo_base.html" %}{% load i18n %}
+{% block title %}Install the BIZORVIA ERP Demo{% endblock %}
+{% block body %}{% get_current_language as lang %}
+<main class="install-guide">
+<section class="hero" aria-labelledby="install-title"><div>
+<img class="install-icon" src="{% url 'demo_app_icon' 192 %}" width="72" height="72" alt="">
+<p class="eyebrow">BIZORVIA / DEMO</p>
+<h1 id="install-title">{% if lang == 'ta' %}ERP செயலியை நிறுவுங்கள்{% else %}Install the ERP demo{% endif %}</h1>
+<p>{% if lang == 'ta' %}இதே டெமோவை உங்கள் போன் முகப்புத் திரையிலிருந்து திறக்கலாம்.{% else %}Open the same demo from your home screen, without a Play Store download.{% endif %}</p>
+</div></section>
+<section class="panel">
+<h2>{% if lang == 'ta' %}Android Chrome-ல்{% else %}On Android with Chrome{% endif %}</h2>
+<p id="install-status" role="status" hidden></p>
+<ol id="install-steps">
+{% if lang == 'ta' %}
+<li>இந்தப் பக்கத்தை Chrome-ல் திறக்கவும்.</li>
+<li>மேலே உள்ள ⋮ மெனுவில் <strong>Add to Home screen</strong> அல்லது <strong>Install app</strong> என்பதைத் தேர்வு செய்யவும்.</li>
+<li>உறுதிசெய்து, முகப்புத் திரையில் <strong>BIZORVIA Demo</strong> ஐகானைத் திறக்கவும்.</li>
+{% else %}
+<li>Open this page in Chrome, not in the chat app’s browser.</li>
+<li>Tap the <strong>⋮</strong> menu, then <strong>Add to Home screen</strong> or <strong>Install app</strong>.</li>
+<li>Confirm, then tap <strong>BIZORVIA Demo</strong> on your home screen.</li>
+{% endif %}
+</ol>
+<p class="muted">{% if lang == 'ta' %}மாதிரித் தரவு மட்டுமே. உள்நுழைய வேண்டாம். இணையம் தேவை.{% else %}Sample data only. No login needed. Internet required.{% endif %}</p>
+<div class="install-actions">
+<button type="button" id="install-button" hidden>{% if lang == 'ta' %}செயலியை நிறுவு{% else %}Install app{% endif %}</button>
+<a class="btn secondary" href="{% url 'dashboard' %}">{% if lang == 'ta' %}இணைய டெமோவைத் திற{% else %}Open website{% endif %}</a>
+</div></section></main>
+<script>
+(() => {
+  const button = document.getElementById("install-button");
+  const status = document.getElementById("install-status");
+  const steps = document.getElementById("install-steps");
+  let pending;
+  const installed = () => {
+    pending = undefined;
+    button.hidden = true;
+    steps.hidden = true;
+    status.textContent = "{% if lang == 'ta' %}BIZORVIA Demo செயலி நிறுவப்பட்டுள்ளது.{% else %}BIZORVIA Demo is installed.{% endif %}";
+    status.hidden = false;
+  };
+  if (matchMedia("(display-mode: standalone)").matches || navigator.standalone === true) installed();
+  window.addEventListener("appinstalled", installed);
+  window.addEventListener("beforeinstallprompt", (event) => {
+    event.preventDefault();
+    pending = event;
+    button.hidden = false;
+  });
+  button.addEventListener("click", async () => {
+    if (!pending) return;
+    const prompt = pending;
+    pending = undefined;
+    button.hidden = true;
+    try { await prompt.prompt(); } catch (_) { /* Manual steps remain visible. */ }
+  });
+})();
+</script>
+{% endblock %}

@@ -60,3 +60,7 @@ Paste or select a UTF-8 CSV with the headers `sku,counted_stock`, using the
 fictional SKUs listed on the page. The browser compares the counts to sample
 stock and can generate a CSV difference report. Files and counts are not sent
 to the server and the preview never writes stock.
+
+### Install the read-only ERP demo
+
+Open the demo's `/install/` page in Android Chrome. Choose **Install app** if shown, or open Chrome's **⋮ → Add to Home screen / Install app**. The home-screen app opens the same Render demo in its own window. It needs internet, uses fictional data, and does not cache inventory pages or file previews. These install routes exist only in the public demo settings.
