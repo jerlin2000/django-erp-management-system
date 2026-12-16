@@ -1,0 +1,10 @@
+{% extends "inventory/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Receive stock" %}{% endblock %}
+{% block content %}
+<section class="card movement-form">
+    <h2>{% translate "Receive stock" %} · {{ product.sku }} · {{ product.name }}</h2>
+    <p>{% translate "Confirm the quantity received and the unit price before saving." %}</p>
+    {% include "inventory/movement_form.html" %}
+</section>
+{% endblock %}

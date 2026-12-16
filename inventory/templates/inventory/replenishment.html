@@ -4,7 +4,14 @@
 {% block content %}
 <h2>{% translate "Replenishment" %}</h2>
 <p>{% translate "Products appear here when available stock reaches or falls below their reorder point." %}</p>
-<p><a href="{% url 'replenishment' %}?format=csv">{% translate "Download CSV" %}</a></p>
+<form class="inventory-filters" method="get" action="{% url 'replenishment' %}">
+    <label>{% translate "Search" %}
+        <input type="search" name="q" value="{{ query }}">
+    </label>
+    <button type="submit">{% translate "Apply" %}</button>
+    <button type="submit" name="format" value="csv">{% translate "Download CSV" %}</button>
+    {% if query %}<a href="{% url 'replenishment' %}">{% translate "Clear" %}</a>{% endif %}
+</form>
 <div class="table-wrap">
 <table>
     <thead>
@@ -15,6 +22,9 @@
             <th scope="col">{% translate "Reorder point" %}</th>
             <th scope="col">{% translate "Target stock" %}</th>
             <th scope="col">{% translate "Suggested quantity" %}</th>
+            {% if perms.inventory.view_transaction and perms.inventory.add_transaction %}
+            <th scope="col">{% translate "Receiving" %}</th>
+            {% endif %}
         </tr>
     </thead>
     <tbody>
@@ -32,9 +42,15 @@
             <td>{{ product.reorder_point }}</td>
             <td>{% if product.target_stock == None %}{% translate "Target needed" %}{% else %}{{ product.target_stock }}{% endif %}</td>
             <td>{{ product.order_quantity|default_if_none:"—" }}</td>
+            {% if perms.inventory.view_transaction and perms.inventory.add_transaction %}
+            <td><a href="{% url 'receive_stock' product.pk %}">{% translate "Receive stock" %}</a></td>
+            {% endif %}
         </tr>
     {% empty %}
-        <tr><td colspan="6">{% translate "All products are above their reorder points." %}</td></tr>
+        <tr><td colspan="{% if perms.inventory.view_transaction and perms.inventory.add_transaction %}7{% else %}6{% endif %}">
+            {% if query %}{% translate "No replenishment items match this search." %}
+            {% else %}{% translate "All products are above their reorder points." %}{% endif %}
+        </td></tr>
     {% endfor %}
     </tbody>
 </table>

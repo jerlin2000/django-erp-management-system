@@ -5,6 +5,11 @@ from django.utils.translation import gettext_lazy as _
 
 
 class ProductQuerySet(models.QuerySet):
+    def matching_product(self, query):
+        if not query:
+            return self
+        return self.filter(Q(sku__icontains=query) | Q(name__icontains=query))
+
     def with_available_stock(self):
         return self.annotate(
             purchased=Sum("transaction__quantity", filter=Q(transaction__kind="purchase"), default=0),

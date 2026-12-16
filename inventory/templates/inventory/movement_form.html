@@ -1,0 +1,6 @@
+{% load i18n %}
+<form method="post" action="{{ request.path }}">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">{% translate "Save" %}</button>
+</form>

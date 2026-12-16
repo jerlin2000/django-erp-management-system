@@ -55,6 +55,11 @@ their existing behavior.
 
 ## Replenishment planning
 
+Staff with permission to view and add transactions can select **Receive stock**
+from the replenishment list. Confirm the actual units received and their unit
+price, then save the purchase to update inventory. Search by SKU or product
+name to narrow the list. Download CSV includes all matching pages.
+
 Set each product's reorder point and optional target stock in Django admin.
 The default reorder point is 10 units. The target must be higher than the
 reorder point. Open **Products to reorder** on the dashboard to see products
