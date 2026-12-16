@@ -10,6 +10,17 @@ class TransactionForm(forms.ModelForm):
         model = Transaction
         fields = ("product", "kind", "quantity", "unit_price")
 
+    @classmethod
+    def for_receipt(cls, product, data=None):
+        initial = {"product": product.pk, "kind": "purchase"}
+        if product.available_stock <= product.reorder_point and product.target_stock is not None:
+            initial["quantity"] = product.target_stock - product.available_stock
+        form = cls(data=data, initial=initial)
+        for name in ("product", "kind"):
+            form.fields[name].disabled = True
+            form.fields[name].widget = forms.HiddenInput()
+        return form
+
     def clean(self):
         cleaned = super().clean()
         product = cleaned.get("product")

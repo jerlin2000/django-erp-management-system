@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.urls import path
 from django.views.i18n import set_language
 
-from inventory.views import dashboard, export_inventory, movements, receive_stock, replenishment, stock_ledger
+from inventory.views import dashboard, export_inventory, movements, replenishment, stock_ledger
 
 urlpatterns = [
     path("admin/", admin.site.urls),
@@ -10,7 +10,7 @@ urlpatterns = [
     path("", dashboard, name="dashboard"),
     path("inventory/replenishment/", replenishment, name="replenishment"),
     path("inventory/products/<int:product_id>/ledger/", stock_ledger, name="stock_ledger"),
-    path("inventory/products/<int:product_id>/receive/", receive_stock, name="receive_stock"),
+    path("inventory/products/<int:product_id>/receive/", movements, name="receive_stock"),
     path("inventory/export/", export_inventory, name="inventory_export"),
     path("inventory/movements/", movements, name="movements"),
 ]

@@ -1,7 +1,5 @@
 import csv
 
-from django.forms import HiddenInput
-
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import PermissionDenied
@@ -76,20 +74,6 @@ def replenishment(request):
     return render(request, "inventory/replenishment.html", {"page": page, "query": query})
 
 
-@staff_member_required
-@permission_required(("inventory.view_transaction", "inventory.add_transaction"), raise_exception=True)
-@require_GET
-def receive_stock(request, product_id):
-    product = get_object_or_404(Product.objects.with_available_stock(), pk=product_id)
-    initial = {"product": product.pk, "kind": "purchase"}
-    if product.available_stock <= product.reorder_point and product.target_stock is not None:
-        initial["quantity"] = product.target_stock - product.available_stock
-    form = TransactionForm(initial=initial)
-    form.fields["product"].widget = HiddenInput()
-    form.fields["kind"].widget = HiddenInput()
-    return render(request, "inventory/receive_stock.html", {"product": product, "form": form})
-
-
 def csv_download(filename):
     response = HttpResponse(content_type="text/csv; charset=utf-8")
     response["Content-Disposition"] = f'attachment; filename="{filename}"'
@@ -121,19 +105,28 @@ def export_inventory(request):
 @staff_member_required
 @permission_required("inventory.view_transaction", raise_exception=True)
 @require_http_methods(["GET", "POST"])
-def movements(request):
-    form = None
+def movements(request, product_id=None):
     can_add = request.user.has_perm("inventory.add_transaction")
+    if not can_add and (product_id is not None or request.method == "POST"):
+        raise PermissionDenied
+
+    data = request.POST if request.method == "POST" else None
+    product = None
+    form = None
+    if product_id is not None:
+        product = get_object_or_404(Product.objects.with_available_stock(), pk=product_id)
+        form = TransactionForm.for_receipt(product, data)
+    elif can_add:
+        form = TransactionForm(data)
+
     if request.method == "POST":
-        if not can_add:
-            raise PermissionDenied
-        form = TransactionForm(request.POST)
         with transaction.atomic():
             if form.is_valid():
                 form.save()
                 return redirect("movements")
-    elif can_add:
-        form = TransactionForm()
+
+    if product is not None:
+        return render(request, "inventory/receive_stock.html", {"product": product, "form": form})
 
     query = request.GET.get("q", "").strip()
     kind = request.GET.get("kind", "")

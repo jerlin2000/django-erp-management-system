@@ -32,12 +32,12 @@ class ReceiveStockTests(TestCase):
         self.assertEqual(page.context["form"].initial, {
             "product": self.product.pk, "kind": "purchase", "quantity": 17,
         })
-        self.assertContains(page, 'action="' + reverse("movements") + '"')
+        self.assertContains(page, 'action="' + self.url + '"')
         self.assertContains(page, "LAMP · Lamp")
         self.assertEqual(Transaction.objects.count(), 1)
 
-        saved = self.client.post(reverse("movements"), {
-            "product": self.product.pk, "kind": "purchase", "quantity": 9, "unit_price": "4.50",
+        saved = self.client.post(self.url, {
+            "quantity": 9, "unit_price": "4.50",
         })
         self.assertRedirects(saved, reverse("movements"))
         self.assertEqual(Product.objects.with_available_stock().get().available_stock, 12)
@@ -50,11 +50,31 @@ class ReceiveStockTests(TestCase):
         self.product.target_stock = None
         self.product.save()
         self.assertNotIn("quantity", self.client.get(self.url).context["form"].initial)
-        self.assertEqual(self.client.post(self.url).status_code, 405)
+        invalid = self.client.post(self.url, {})
+        self.assertTemplateUsed(invalid, "inventory/receive_stock.html")
+        self.assertFormError(invalid.context["form"], "unit_price", "This field is required.")
         self.assertEqual(self.client.get(reverse("receive_stock", args=[999])).status_code, 404)
         self.client.logout()
         self.assertEqual(self.client.get(self.url).status_code, 302)
         self.assertFalse(Transaction.objects.exists())
+
+    def test_correction_keeps_sku_and_saves_only_the_confirmed_purchase(self):
+        other = Product.objects.create(sku="OTHER", name="Lamp")
+        payload = {"quantity": 3, "unit_price": "-1", "kind": "sale", "product": other.pk}
+        self.grant("view_transaction")
+        self.assertEqual(self.client.post(self.url, payload).status_code, 403)
+        self.grant("add_transaction")
+        invalid = self.client.post(self.url, payload)
+        self.assertTemplateUsed(invalid, "inventory/receive_stock.html")
+        self.assertContains(invalid, "LAMP · Lamp")
+        self.assertEqual(invalid.context["form"]["quantity"].value(), "3")
+        self.assertIn("unit_price", invalid.context["form"].errors)
+        self.assertFalse(Transaction.objects.exists())
+
+        saved = self.client.post(self.url, {**payload, "unit_price": "4.50"})
+        self.assertRedirects(saved, reverse("movements"))
+        receipt = Transaction.objects.get()
+        self.assertEqual((receipt.product_id, receipt.kind, receipt.quantity), (self.product.pk, "purchase", 3))
 
     def test_replenishment_search_limits_results_and_csv_across_pages(self):
         url = reverse("replenishment")
