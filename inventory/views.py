@@ -8,6 +8,7 @@ from django.db import transaction
 from django.db.models import Case, F, IntegerField, Q, Sum, When, Window
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.timezone import localtime
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .forms import LedgerDateForm, TransactionForm
@@ -133,6 +134,22 @@ def movements(request):
     })
 
 
+def ledger_csv(product, entries, since, through, opening_stock):
+    response = csv_download(f"stock-ledger-{product.pk}.csv")
+    writer = csv.writer(response)
+    writer.writerow(["SKU", "Date", "Type", "Transaction ID", "Quantity", "Stock balance"])
+    sku = csv_text(product.sku)
+    writer.writerow([sku, since, "Opening stock", "", "", opening_stock])
+    balance = opening_stock
+    movements = entries.order_by("created_at", "pk").values_list(
+        "created_at", "kind", "pk", "quantity", "balance",
+    )
+    for recorded_at, kind, entry_id, quantity, balance in movements.iterator():
+        writer.writerow([sku, localtime(recorded_at).isoformat(), csv_text(kind), entry_id, quantity, balance])
+    writer.writerow([sku, through, "Closing stock", "", "", balance])
+    return response
+
+
 @staff_member_required
 @permission_required("inventory.view_transaction", raise_exception=True)
 @require_GET
@@ -165,6 +182,9 @@ def stock_ledger(request, product_id):
     through = date_form.cleaned_data["through"]
     if through:
         entries = entries.filter(created_at__date__lte=through)
+
+    if request.GET.get("format") == "csv":
+        return ledger_csv(product, entries, since, through, opening_stock)
 
     if since or through:
         totals = entries.aggregate(

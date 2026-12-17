@@ -7,6 +7,7 @@
     <label>{{ date_form.since.label }} {{ date_form.since }}</label>
     <label>{{ date_form.through.label }} {{ date_form.through }}</label>
     <button type="submit">{% translate "Apply" %}</button>
+    <button type="submit" name="format" value="csv">{% translate "Download CSV" %}</button>
     {% if date_form.since.value or date_form.through.value %}<a href="{% url 'stock_ledger' product.pk %}">{% translate "Clear" %}</a>{% endif %}
     {{ date_form.since.errors }}
     {{ date_form.through.errors }}

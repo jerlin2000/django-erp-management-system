@@ -282,6 +282,44 @@ class StockLedgerTests(TestCase):
         self.assertEqual(empty.context["closing_stock"], 11)
         self.assertEqual(empty.context["page"].paginator.count, 0)
 
+    @override_timezone("Asia/Kolkata")
+    def test_csv_statement_carries_balances_across_pages_and_local_dates(self):
+        params = {"since": "2026-12-11", "through": "2026-12-11", "page": 2, "format": "csv"}
+        self.assertEqual(self.client.get(self.url, params).status_code, 403)
+        self.grant_view()
+        self.product.sku = "=SKU"
+        self.product.save()
+        for moment, kind, count in [
+            ("2026-12-10T18:29:59+00:00", "purchase", 1),
+            ("2026-12-10T18:30:00+00:00", "purchase", 25),
+            ("2026-12-11T18:29:59+00:00", "sale", 1),
+            ("2026-12-11T18:30:00+00:00", "sale", 1),
+        ]:
+            for _ in range(count):
+                entry = Transaction.objects.create(product=self.product, kind=kind, quantity=1, unit_price=5)
+                Transaction.objects.filter(pk=entry.pk).update(created_at=datetime.fromisoformat(moment))
+
+        response = self.client.get(self.url, params)
+        self.assertEqual(response["Content-Disposition"], f'attachment; filename="stock-ledger-{self.product.pk}.csv"')
+        rows = list(csv.reader(StringIO(response.content.decode())))
+        self.assertEqual(rows[1], ["'=SKU", "2026-12-11", "Opening stock", "", "", "6"])
+        self.assertEqual(rows[-1], ["'=SKU", "2026-12-11", "Closing stock", "", "", "30"])
+        entries = rows[2:-1]
+        self.assertEqual([int(row[5]) for row in entries], [*range(7, 32), 30])
+        self.assertEqual(entries[0][1], "2026-12-11T00:00:00+05:30")
+        ids = [int(row[3]) for row in entries]
+        self.assertEqual(ids, sorted(set(ids)))
+
+    def test_csv_empty_period_and_invalid_dates(self):
+        self.grant_view()
+        empty = self.client.get(self.url, {"format": "csv"})
+        rows = list(csv.reader(StringIO(empty.content.decode())))
+        self.assertEqual(len(rows), 3)
+        self.assertEqual([row[-1] for row in rows[1:]], ["5", "5"])
+        invalid = self.client.get(self.url, {"format": "csv", "since": "2026-02-30"})
+        self.assertContains(invalid, "Enter a valid date")
+        self.assertNotIn("Content-Disposition", invalid.headers)
+
     def test_inverted_ledger_range_shows_validation_error(self):
         self.grant_view()
         invalid = self.client.get(self.url, {"since": "2026-12-11", "through": "2026-12-10"})
