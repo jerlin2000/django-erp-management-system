@@ -2,10 +2,5 @@
 <details class="module-menu">
 <summary>{% translate "All modules" %}</summary>
 <nav class="nav-groups" aria-label="{% translate 'All modules' %}">
-{% for label, links in demo_groups %}
-<section><h3>{{ label }}</h3>
-{% for slug, label in links %}
-<a href="{% url 'demo_module' slug %}"{% if slug == key %} aria-current="page"{% endif %}>{{ label }}</a>
-{% endfor %}</section>
-{% endfor %}
+{% include "inventory/demo_module_links.html" %}
 </nav></details>

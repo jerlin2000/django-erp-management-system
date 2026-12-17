@@ -1,0 +1,20 @@
+{% load i18n %}{% get_current_language as nav_lang %}{% with route=request.resolver_match.url_name %}
+<nav class="quick-nav screen-only" aria-label="{% if nav_lang == 'ta' %}விரைவு வழிசெலுத்தல்{% else %}Quick navigation{% endif %}">
+<a href="{% url 'dashboard' %}"{% if route == 'dashboard' %} aria-current="page"{% endif %}>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4v10l-9 4-9-4zM3 7l9 4 9-4m-9 4v10"/></svg>
+<span>{% if nav_lang == 'ta' %}சரக்கு{% else %}Inventory{% endif %}</span>
+</a>
+<a href="{% url 'demo_workflows' %}"{% if route == 'demo_workflows' %} aria-current="page"{% elif route == 'demo_workflow' or route == 'demo_import' %} aria-current="location"{% endif %}>
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4m-6 4v-4h12v4"/></svg>
+<span>{% if nav_lang == 'ta' %}செயல்முறை{% else %}Workflows{% endif %}</span>
+</a>
+<a href="{% url 'demo_shop' %}"{% if route == 'demo_shop' %} aria-current="page"{% endif %}>
+<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10V7l2-4h12l2 4v3M3 10h18m-16 0v11h14V10M10 21v-6h4v6"/></svg>
+<span>{% if nav_lang == 'ta' %}மாதிரிக் கடை{% else %}Shop demo{% endif %}</span>
+</a>
+<a href="{% url 'demo_module_index' %}"{% if route == 'demo_module_index' %} aria-current="page"{% elif route == 'demo_module' or route == 'demo_invoice' or route == 'demo_assistant' %} aria-current="location"{% endif %}>
+<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+<span>{% if nav_lang == 'ta' %}பிரிவுகள்{% else %}Modules{% endif %}</span>
+</a>
+</nav>
+{% endwith %}

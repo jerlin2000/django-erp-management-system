@@ -81,3 +81,15 @@ tbody tr:last-child td{border-bottom:0}th{background:#edf3ee;color:#39574a;font-
 .install-guide li+li{margin-top:.45rem}
 @media(max-width:26rem){.app-entry .btn{grid-column:2;justify-self:start}}
 @media(display-mode:standalone){.app-entry{display:none}}
+
+.quick-nav{display:none}
+.module-directory{margin-top:1rem;padding:.85rem}
+@media screen and (max-width:48rem), screen and (display-mode:standalone){
+html{scroll-padding-block-end:calc(6.5rem + env(safe-area-inset-bottom))}
+body{padding-block-end:calc(6rem + env(safe-area-inset-bottom))}
+.quick-nav{position:fixed;z-index:10;inset-inline:0;inset-block-end:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.2rem;width:min(100%,48rem);margin-inline:auto;padding:.35rem max(.35rem,env(safe-area-inset-right)) calc(.35rem + env(safe-area-inset-bottom)) max(.35rem,env(safe-area-inset-left));background:#fff;border:1px solid var(--line);border-block-end:0;border-radius:1rem 1rem 0 0;box-shadow:0 -4px 18px #102a2214}
+.quick-nav a{display:flex;min-width:0;min-height:52px;flex-direction:column;align-items:center;justify-content:center;gap:.25rem;padding:.35rem .15rem;text-align:center;text-decoration:none;color:var(--muted);font-size:clamp(.63rem,2.5vw,.85rem);font-weight:700;line-height:1.15;border-radius:.7rem;overflow-wrap:anywhere}
+.quick-nav svg{width:21px;height:21px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.quick-nav a:hover,.quick-nav a[aria-current]{background:#e4f4e7;color:#164431}
+.quick-nav a:focus-visible{outline-offset:-2px}
+}

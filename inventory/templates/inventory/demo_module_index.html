@@ -1,0 +1,15 @@
+{% extends "inventory/demo_base.html" %}{% load i18n %}
+{% block title %}{% translate "All modules" %} | BIZORVIA ERP{% endblock %}
+{% block body %}{% get_current_language as lang %}
+<main>
+<section class="hero">
+<div><p class="eyebrow">ERP / {% translate "Workspace" %}</p>
+<h1>{% translate "All modules" %}</h1>
+<p>{% if lang == 'ta' %}ஒரு பகுதியைத் தேர்ந்தெடுத்து மாதிரித் தரவுகளைப் பாருங்கள்.{% else %}Choose a module to explore its sample data.{% endif %}</p>
+</div></section>
+<nav class="panel nav-groups module-directory" aria-label="{% translate 'All modules' %}">
+{% include "inventory/demo_module_links.html" %}
+</nav>
+<div class="navstrip">{% include "inventory/demo_locale.html" %}</div>
+</main>
+{% endblock %}

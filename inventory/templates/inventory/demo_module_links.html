@@ -1,0 +1,6 @@
+{% for label, links in demo_groups %}
+<section><h3>{{ label }}</h3>
+{% for slug, label in links %}
+<a href="{% url 'demo_module' slug %}"{% if slug == key %} aria-current="page"{% endif %}>{{ label }}</a>
+{% endfor %}</section>
+{% endfor %}

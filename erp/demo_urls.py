@@ -53,6 +53,11 @@ def dashboard(request):
 
 
 @require_safe
+def module_index(request):
+    return render(request, "inventory/demo_module_index.html", {"demo_groups": DEMO_GROUPS})
+
+
+@require_safe
 def health(request):
     return HttpResponse("ok", content_type="text/plain")
 
@@ -67,6 +72,7 @@ urlpatterns = [
     path("workflows/", hub, name="demo_workflows"),
     path("inventory/import-preview/", stock_import, name="demo_import"),
     path("workflows/<slug:kind>/", workflow, name="demo_workflow"),
+    path("modules/", module_index, name="demo_module_index"),
     path("modules/assistant/", assistant_demo, name="demo_assistant"),
     path("modules/invoices/<slug:number>/", invoice, name="demo_invoice"),
     path("modules/<slug:key>/", module, name="demo_module"),

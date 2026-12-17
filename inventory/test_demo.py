@@ -297,3 +297,26 @@ class DemoInstallTests(TestCase):
             with self.settings(ROOT_URLCONF="erp.urls"):
                 self.assertEqual(self.client.get(route).status_code, 404)
         self.assertEqual(self.client.get("/app-icon-100.png").status_code, 404)
+
+
+@override_settings(ROOT_URLCONF="erp.demo_urls")
+class DemoMobileNavigationTests(TestCase):
+    def test_current_tab_and_module_directory(self):
+        for path, target, current in [
+            ("/", "/", "page"),
+            ("/shop-walkthrough/", "/shop-walkthrough/", "page"),
+            ("/workflows/order-to-payment/", "/workflows/", "location"),
+            ("/modules/", "/modules/", "page"),
+            ("/modules/sales/", "/modules/", "location"),
+        ]:
+            page = self.client.get(path)
+            self.assertContains(page, 'aria-label="Quick navigation"')
+            self.assertContains(page, f'href="{target}" aria-current="{current}"')
+        directory = self.client.get("/modules/")
+        for path in ("/modules/sales/", "/modules/invoices/", "/modules/assistant/"):
+            self.assertContains(directory, f'href="{path}"')
+        self.assertEqual(self.client.post("/modules/").status_code, 405)
+
+    def test_tamil_labels(self):
+        self.client.cookies["django_language"] = "ta"
+        self.assertContains(self.client.get("/modules/"), "மாதிரிக் கடை")
