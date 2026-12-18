@@ -8,9 +8,10 @@ from django.db import transaction
 from django.db.models import Case, F, IntegerField, Q, Sum, When, Window
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.timezone import localtime
 from django.views.decorators.http import require_GET, require_http_methods
 
-from .forms import TransactionForm
+from .forms import LedgerDateForm, TransactionForm
 from .models import Product, Transaction
 
 STOCK_FILTERS = {
@@ -133,11 +134,32 @@ def movements(request):
     })
 
 
+def ledger_csv(product, entries, since, through, opening_stock):
+    response = csv_download(f"stock-ledger-{product.pk}.csv")
+    writer = csv.writer(response)
+    writer.writerow(["SKU", "Date", "Type", "Transaction ID", "Quantity", "Stock balance"])
+    sku = csv_text(product.sku)
+    writer.writerow([sku, since, "Opening stock", "", "", opening_stock])
+    balance = opening_stock
+    movements = entries.order_by("created_at", "pk").values_list(
+        "created_at", "kind", "pk", "quantity", "balance",
+    )
+    for recorded_at, kind, entry_id, quantity, balance in movements.iterator():
+        writer.writerow([sku, localtime(recorded_at).isoformat(), csv_text(kind), entry_id, quantity, balance])
+    writer.writerow([sku, through, "Closing stock", "", "", balance])
+    return response
+
+
 @staff_member_required
 @permission_required("inventory.view_transaction", raise_exception=True)
 @require_GET
 def stock_ledger(request, product_id):
     product = get_object_or_404(Product.objects.with_available_stock(), pk=product_id)
+    date_form = LedgerDateForm(request.GET)
+    context = {"product": product, "date_form": date_form}
+    if not date_form.is_valid():
+        return render(request, "inventory/stock_ledger.html", context)
+
     change = Case(
         When(kind="purchase", then=F("quantity")),
         When(kind="sale", then=-F("quantity")),
@@ -149,5 +171,32 @@ def stock_ledger(request, product_id):
             expression=Sum(change), order_by=["created_at", "pk"],
         ),
     ).order_by("-created_at", "-pk")
-    page = Paginator(entries, 25).get_page(request.GET.get("page"))
-    return render(request, "inventory/stock_ledger.html", {"product": product, "page": page})
+    since = date_form.cleaned_data["since"]
+    opening_stock = product.opening_stock
+    if since:
+        prior = product.transaction_set.filter(created_at__date__lt=since)
+        prior_change = prior.aggregate(net=Sum(change, default=0))["net"]
+        opening_stock += prior_change
+        # Filtering the window removes older movements, so carry their net change forward.
+        entries = entries.filter(created_at__date__gte=since).annotate(balance=F("balance") + prior_change)
+    through = date_form.cleaned_data["through"]
+    if through:
+        entries = entries.filter(created_at__date__lte=through)
+
+    if request.GET.get("format") == "csv":
+        return ledger_csv(product, entries, since, through, opening_stock)
+
+    if since or through:
+        totals = entries.aggregate(
+            purchased=Sum("quantity", filter=Q(kind="purchase"), default=0),
+            sold=Sum("quantity", filter=Q(kind="sale"), default=0),
+        )
+    else:
+        totals = {"purchased": product.purchased, "sold": product.sold}
+
+    context.update(
+        since=since, through=through, opening_stock=opening_stock, totals=totals,
+        closing_stock=opening_stock + totals["purchased"] - totals["sold"],
+    )
+    context["page"] = Paginator(entries, 25).get_page(request.GET.get("page"))
+    return render(request, "inventory/stock_ledger.html", context)

@@ -1,4 +1,5 @@
 import csv
+from datetime import datetime, timezone
 from io import StringIO
 
 from django.conf import settings
@@ -6,6 +7,7 @@ from django.contrib.auth import get_user_model
 from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
+from django.utils.timezone import override as override_timezone
 
 from .models import Product, Transaction
 
@@ -223,6 +225,142 @@ class StockLedgerTests(TestCase):
         self.assertContains(self.client.get(self.url), "No transactions yet")
         self.assertEqual(self.client.get(reverse("stock_ledger", args=[999])).status_code, 404)
 
+    @override_timezone("Asia/Kolkata")
+    def test_cutoff_uses_local_midnight_and_closing_balance_on_every_page(self):
+        params = {"through": "2026-12-10"}
+        self.assertEqual(self.client.get(self.url, params).status_code, 403)
+        self.grant_view()
+        Transaction.objects.bulk_create([
+            Transaction(product=self.product, kind="purchase", quantity=1, unit_price=2)
+            for _ in range(26)
+        ])
+        before_midnight = datetime(2026, 12, 10, 18, 29, 59, tzinfo=timezone.utc)
+        Transaction.objects.update(created_at=before_midnight)
+        sale = Transaction.objects.create(product=self.product, kind="sale", quantity=3, unit_price=4)
+        Transaction.objects.filter(pk=sale.pk).update(
+            created_at=datetime(2026, 12, 10, 18, 30, tzinfo=timezone.utc),
+        )
+
+        first = self.client.get(self.url, params)
+        self.assertContains(first, "Closing stock")
+        self.assertContains(first, "through=2026-12-10&amp;page=2")
+        self.assertEqual(first.context["page"].paginator.count, 26)
+        self.assertEqual(first.context["closing_stock"], 31)
+        older = self.client.get(self.url, {**params, "page": 2})
+        self.assertEqual(older.context["closing_stock"], 31)
+        self.assertEqual(older.context["totals"], {"purchased": 26, "sold": 0})
+        self.assertEqual([entry.balance for entry in older.context["page"]], [6])
+        self.assertEqual(self.client.get(self.url).context["product"].available_stock, 28)
+
+    @override_timezone("Asia/Kolkata")
+    def test_period_opening_balance_includes_only_earlier_local_movements(self):
+        params = {"since": "2026-12-11", "through": "2026-12-11"}
+        self.assertEqual(self.client.get(self.url, params).status_code, 403)
+        self.grant_view()
+        for instant, kind, quantity in [
+            ("2026-12-10T18:29:59+00:00", "purchase", 8),
+            ("2026-12-10T18:30:00+00:00", "sale", 3),
+            ("2026-12-11T18:29:59+00:00", "purchase", 2),
+            ("2026-12-11T18:30:00+00:00", "sale", 1),
+        ]:
+            entry = Transaction.objects.create(product=self.product, kind=kind, quantity=quantity, unit_price=1)
+            Transaction.objects.filter(pk=entry.pk).update(created_at=datetime.fromisoformat(instant))
+
+        period = self.client.get(self.url, params)
+        self.assertContains(period, "Units purchased")
+        self.assertContains(period, "Units sold")
+        self.assertEqual(period.context["totals"], {"purchased": 2, "sold": 3})
+        self.assertEqual(period.context["opening_stock"], 13)
+        self.assertEqual(period.context["closing_stock"], 12)
+        self.assertEqual([entry.balance for entry in period.context["page"]], [12, 10])
+        onwards = self.client.get(self.url, {"since": params["since"]})
+        self.assertEqual(onwards.context["totals"], {"purchased": 2, "sold": 4})
+        self.assertEqual([entry.balance for entry in onwards.context["page"]], [11, 12, 10])
+        empty = self.client.get(self.url, {"since": "2026-12-13", "through": "2026-12-14"})
+        self.assertEqual(empty.context["totals"], {"purchased": 0, "sold": 0})
+        self.assertEqual(empty.context["opening_stock"], 11)
+        self.assertEqual(empty.context["closing_stock"], 11)
+        self.assertEqual(empty.context["page"].paginator.count, 0)
+
+    @override_timezone("Asia/Kolkata")
+    def test_csv_statement_carries_balances_across_pages_and_local_dates(self):
+        params = {"since": "2026-12-11", "through": "2026-12-11", "page": 2, "format": "csv"}
+        self.assertEqual(self.client.get(self.url, params).status_code, 403)
+        self.grant_view()
+        self.product.sku = "=SKU"
+        self.product.save()
+        for moment, kind, count in [
+            ("2026-12-10T18:29:59+00:00", "purchase", 1),
+            ("2026-12-10T18:30:00+00:00", "purchase", 25),
+            ("2026-12-11T18:29:59+00:00", "sale", 1),
+            ("2026-12-11T18:30:00+00:00", "sale", 1),
+        ]:
+            for _ in range(count):
+                entry = Transaction.objects.create(product=self.product, kind=kind, quantity=1, unit_price=5)
+                Transaction.objects.filter(pk=entry.pk).update(created_at=datetime.fromisoformat(moment))
+
+        response = self.client.get(self.url, params)
+        self.assertEqual(response["Content-Disposition"], f'attachment; filename="stock-ledger-{self.product.pk}.csv"')
+        rows = list(csv.reader(StringIO(response.content.decode())))
+        self.assertEqual(rows[1], ["'=SKU", "2026-12-11", "Opening stock", "", "", "6"])
+        self.assertEqual(rows[-1], ["'=SKU", "2026-12-11", "Closing stock", "", "", "30"])
+        entries = rows[2:-1]
+        self.assertEqual([int(row[5]) for row in entries], [*range(7, 32), 30])
+        self.assertEqual(entries[0][1], "2026-12-11T00:00:00+05:30")
+        ids = [int(row[3]) for row in entries]
+        self.assertEqual(ids, sorted(set(ids)))
+
+    def test_csv_empty_period_and_invalid_dates(self):
+        self.grant_view()
+        empty = self.client.get(self.url, {"format": "csv"})
+        rows = list(csv.reader(StringIO(empty.content.decode())))
+        self.assertEqual(len(rows), 3)
+        self.assertEqual([row[-1] for row in rows[1:]], ["5", "5"])
+        invalid = self.client.get(self.url, {"format": "csv", "since": "2026-02-30"})
+        self.assertContains(invalid, "Enter a valid date")
+        self.assertNotIn("Content-Disposition", invalid.headers)
+
+    def test_ledger_language_picker_translates_controls_balances_and_range_errors(self):
+        self.grant_view()
+        Transaction.objects.create(product=self.product, kind="purchase", quantity=1, unit_price=2)
+        for language, title, purchased, kind, validation in [
+            ("ta", "சரக்கு இருப்புப் பதிவேடு", "கொள்முதல் செய்த அளவு", "கொள்முதல்",
+             "இறுதித் தேதி தொடக்கத் தேதிக்கு முன்பாக இருக்கக் கூடாது."),
+            ("es", "Registro de existencias", "Unidades compradas", "Compra",
+             "La fecha final debe ser igual o posterior a la fecha inicial."),
+        ]:
+            with self.subTest(language=language):
+                response = self.client.post(reverse("set_language"), {
+                    "language": language, "next": self.url,
+                }, follow=True)
+                self.assertEqual(response.headers["Content-Language"], language)
+                self.assertContains(response, title)
+                self.assertContains(response, purchased)
+                self.assertContains(response, f"<td>{kind}</td>", html=True)
+                invalid = self.client.get(self.url, {"since": "2026-12-11", "through": "2026-12-10"})
+                self.assertContains(invalid, validation)
+
+    def test_inverted_ledger_range_shows_validation_error(self):
+        self.grant_view()
+        invalid = self.client.get(self.url, {"since": "2026-12-11", "through": "2026-12-10"})
+        self.assertFormError(invalid.context["date_form"], "through", "Through date must be on or after From date.")
+        self.assertNotContains(invalid, "<table>")
+
+    def test_empty_period_zero_balance_and_invalid_cutoff(self):
+        self.grant_view()
+        sale = Transaction.objects.create(product=self.product, kind="sale", quantity=5, unit_price=2)
+        Transaction.objects.filter(pk=sale.pk).update(
+            created_at=datetime(2026, 12, 10, 12, tzinfo=timezone.utc),
+        )
+        early = self.client.get(self.url, {"through": "2026-12-01"})
+        self.assertEqual(early.context["closing_stock"], 5)
+        self.assertContains(early, "No transactions yet")
+        later = self.client.get(self.url, {"through": "2026-12-12"})
+        self.assertEqual(later.context["closing_stock"], 0)
+        invalid = self.client.get(self.url, {"through": "2026-02-30"})
+        self.assertContains(invalid, "Enter a valid date")
+        self.assertNotContains(invalid, "<table>")
+
     def test_running_balance_spans_pages_and_orders_tied_movements(self):
         self.grant_view()
         purchases = [Transaction(product=self.product, kind="purchase", quantity=2, unit_price=1)
@@ -234,6 +372,8 @@ class StockLedgerTests(TestCase):
         Transaction.objects.create(product=other, kind="purchase", quantity=100, unit_price=1)
 
         response = self.client.get(self.url)
+        self.assertEqual(response.context["totals"], {"purchased": 50, "sold": 3})
+        self.assertEqual(response.context["closing_stock"], 52)
         self.assertEqual(response.context["product"].available_stock, 52)
         rows = list(response.context["page"])
         self.assertEqual([row.balance for row in rows], [52, *range(55, 8, -2)])

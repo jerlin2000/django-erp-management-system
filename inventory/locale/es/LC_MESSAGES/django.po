@@ -48,3 +48,73 @@ msgstr "Agotado"
 
 msgid "No products available"
 msgstr "No hay productos disponibles"
+
+msgid "Stock ledger"
+msgstr "Registro de existencias"
+
+msgid "Stock movements"
+msgstr "Movimientos de inventario"
+
+msgid "From date"
+msgstr "Fecha inicial"
+
+msgid "Through date"
+msgstr "Fecha final"
+
+msgid "Through date must be on or after From date."
+msgstr "La fecha final debe ser igual o posterior a la fecha inicial."
+
+msgid "Opening stock"
+msgstr "Existencias iniciales"
+
+msgid "Closing stock"
+msgstr "Existencias finales"
+
+msgid "Available Stock"
+msgstr "Existencias disponibles"
+
+msgid "Units purchased"
+msgstr "Unidades compradas"
+
+msgid "Units sold"
+msgstr "Unidades vendidas"
+
+msgid "Balance after movement"
+msgstr "Saldo tras el movimiento"
+
+msgid "Purchase"
+msgstr "Compra"
+
+msgid "Sale"
+msgstr "Venta"
+
+msgid "Quantity"
+msgstr "Cantidad"
+
+msgid "Date"
+msgstr "Fecha"
+
+msgid "Type"
+msgstr "Tipo"
+
+msgid "No transactions yet"
+msgstr "Aún no hay transacciones"
+
+msgid "Download CSV"
+msgstr "Descargar CSV"
+
+msgid "Clear"
+msgstr "Borrar"
+
+msgid "Pagination"
+msgstr "Paginación"
+
+msgid "Next"
+msgstr "Siguiente"
+
+msgid "Previous"
+msgstr "Anterior"
+
+#, python-format
+msgid "Page %(current)s of %(total)s"
+msgstr "Página %(current)s de %(total)s"
