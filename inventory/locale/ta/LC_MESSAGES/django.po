@@ -48,3 +48,76 @@ msgstr "இருப்பில் இல்லை"
 
 msgid "No products available"
 msgstr "பொருட்கள் எதுவும் இல்லை"
+
+msgid "Stock ledger"
+msgstr "சரக்கு இருப்புப் பதிவேடு"
+
+msgid "Stock movements"
+msgstr "சரக்கு வரவு செலவு"
+
+msgid "From date"
+msgstr "தொடக்கத் தேதி"
+
+msgid "Through date"
+msgstr "இறுதித் தேதி"
+
+msgid "Through date must be on or after From date."
+msgstr "இறுதித் தேதி தொடக்கத் தேதிக்கு முன்பாக இருக்கக் கூடாது."
+
+msgid "Opening stock"
+msgstr "தொடக்க இருப்பு"
+
+msgid "Closing stock"
+msgstr "இறுதி இருப்பு"
+
+msgid "Available Stock"
+msgstr "கையிருப்பு"
+
+msgid "Units purchased"
+msgstr "கொள்முதல் செய்த அளவு"
+
+msgid "Units sold"
+msgstr "விற்ற அளவு"
+
+msgid "Balance after movement"
+msgstr "பரிவர்த்தனைக்குப் பிந்தைய இருப்பு"
+
+msgid "Purchase"
+msgstr "கொள்முதல்"
+
+msgid "Sale"
+msgstr "விற்பனை"
+
+msgid "Quantity"
+msgstr "அளவு"
+
+msgid "Date"
+msgstr "தேதி"
+
+msgid "Type"
+msgstr "வகை"
+
+msgid "No transactions yet"
+msgstr "இதுவரை பரிவர்த்தனைகள் எதுவும் இல்லை"
+
+msgid "Download CSV"
+msgstr "CSV கோப்பைப் பதிவிறக்கு"
+
+msgid "Clear"
+msgstr "அழி"
+
+msgid "Pagination"
+msgstr "பக்க வழிசெலுத்தல்"
+
+msgid "Next"
+msgstr "அடுத்து"
+
+msgid "Previous"
+msgstr "முந்தையது"
+
+#, python-format
+msgid "Page %(current)s of %(total)s"
+msgstr "மொத்தம் %(total)s பக்கங்களில் பக்கம் %(current)s"
+
+msgid "Enter a valid date."
+msgstr "செல்லுபடியாகும் தேதியை உள்ளிடவும்."

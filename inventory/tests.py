@@ -320,6 +320,26 @@ class StockLedgerTests(TestCase):
         self.assertContains(invalid, "Enter a valid date")
         self.assertNotIn("Content-Disposition", invalid.headers)
 
+    def test_ledger_language_picker_translates_controls_balances_and_range_errors(self):
+        self.grant_view()
+        Transaction.objects.create(product=self.product, kind="purchase", quantity=1, unit_price=2)
+        for language, title, purchased, kind, validation in [
+            ("ta", "சரக்கு இருப்புப் பதிவேடு", "கொள்முதல் செய்த அளவு", "கொள்முதல்",
+             "இறுதித் தேதி தொடக்கத் தேதிக்கு முன்பாக இருக்கக் கூடாது."),
+            ("es", "Registro de existencias", "Unidades compradas", "Compra",
+             "La fecha final debe ser igual o posterior a la fecha inicial."),
+        ]:
+            with self.subTest(language=language):
+                response = self.client.post(reverse("set_language"), {
+                    "language": language, "next": self.url,
+                }, follow=True)
+                self.assertEqual(response.headers["Content-Language"], language)
+                self.assertContains(response, title)
+                self.assertContains(response, purchased)
+                self.assertContains(response, f"<td>{kind}</td>", html=True)
+                invalid = self.client.get(self.url, {"since": "2026-12-11", "through": "2026-12-10"})
+                self.assertContains(invalid, validation)
+
     def test_inverted_ledger_range_shows_validation_error(self):
         self.grant_view()
         invalid = self.client.get(self.url, {"since": "2026-12-11", "through": "2026-12-10"})
