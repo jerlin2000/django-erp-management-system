@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from .forms import TransactionForm
 from .models import Product, Transaction
+from .forms import MovementLookupForm
 
 STOCK_FILTERS = {
     "in-stock": {"available_stock__gt": F("reorder_point")},
@@ -133,7 +134,15 @@ def movements(request):
         history = history.filter(recorded_by=request.user)
     elif recorder == "unknown":
         history = history.filter(recorded_by__isnull=True)
-    if request.method == "GET" and request.GET.get("format") == "csv":
+    lookup = MovementLookupForm(request.GET)
+    if lookup.is_valid():
+        transaction_id = lookup.cleaned_data["transaction_id"]
+        if transaction_id is not None:
+            history = history.filter(pk=transaction_id)
+    else:
+        history = history.none()
+
+    if request.method == "GET" and request.GET.get("format") == "csv" and lookup.is_valid():
         response = csv_download("stock-movements.csv")
         writer = csv.writer(response)
         writer.writerow(["Transaction ID", "Date", "SKU", "Product", "Type", "Quantity", "Unit price", "Recorded by"])
@@ -148,6 +157,7 @@ def movements(request):
     page = Paginator(history, 25).get_page(request.GET.get("page"))
     return render(request, "inventory/movements.html", {
         "form": form, "page": page, "query": query, "kind": kind, "recorder": recorder,
+        "lookup": lookup,
     })
 
 

@@ -351,3 +351,28 @@ class MovementRecorderTests(TestCase):
         legacy_rows = list(csv.reader(StringIO(unknown.content.decode())))
         self.assertEqual(len(legacy_rows), 2)
         self.assertEqual(legacy_rows[1][-1], "")
+
+    def test_lookup_by_exported_transaction_id(self):
+        route = reverse("movements")
+        matching = Transaction.objects.create(product=self.product, kind="purchase", quantity=2, unit_price=1)
+        Transaction.objects.create(product=self.product, kind="purchase", quantity=2, unit_price=1)
+        params = {"transaction_id": str(matching.pk)}
+        self.assertEqual(self.client.get(route, params).status_code, 403)
+        self.clerk.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+        page = self.client.get(route, params)
+        self.assertEqual(list(page.context["page"]), [matching])
+        self.assertContains(page, f"<td>{matching.pk}</td>", html=True)
+        export = self.client.get(route, {**params, "format": "csv"})
+        rows = list(csv.reader(StringIO(export.content.decode())))
+        self.assertEqual([row[0] for row in rows], ["Transaction ID", str(matching.pk)])
+        mismatch = self.client.get(route, {**params, "kind": "sale"})
+        self.assertContains(mismatch, "No matching transactions")
+
+        for invalid_id in ("abc", "0", str(2**63)):
+            with self.subTest(invalid_id=invalid_id):
+                invalid = self.client.get(route, {"transaction_id": invalid_id, "format": "csv"})
+                self.assertIn("transaction_id", invalid.context["lookup"].errors)
+                self.assertNotIn("Content-Disposition", invalid.headers)
+                self.assertEqual(invalid.context["page"].paginator.count, 0)
