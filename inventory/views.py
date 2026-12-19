@@ -12,6 +12,7 @@ from django.views.decorators.http import require_GET, require_http_methods
 
 from .forms import TransactionForm
 from .models import Product, Transaction
+from .forms import MovementLookupForm
 
 STOCK_FILTERS = {
     "in-stock": {"available_stock__gt": F("reorder_point")},
@@ -115,6 +116,7 @@ def movements(request):
         form = TransactionForm(request.POST)
         with transaction.atomic():
             if form.is_valid():
+                form.instance.recorded_by = request.user
                 form.save()
                 return redirect("movements")
     elif can_add:
@@ -122,14 +124,40 @@ def movements(request):
 
     query = request.GET.get("q", "").strip()
     kind = request.GET.get("kind", "")
-    history = Transaction.objects.select_related("product").order_by("-created_at", "-pk")
+    recorder = request.GET.get("recorder", "")
+    history = Transaction.objects.select_related("product", "recorded_by").order_by("-created_at", "-pk")
     if query:
         history = history.filter(Q(product__sku__icontains=query) | Q(product__name__icontains=query))
     if kind in {"purchase", "sale"}:
         history = history.filter(kind=kind)
+    if recorder == "mine":
+        history = history.filter(recorded_by=request.user)
+    elif recorder == "unknown":
+        history = history.filter(recorded_by__isnull=True)
+    lookup = MovementLookupForm(request.GET)
+    if lookup.is_valid():
+        transaction_id = lookup.cleaned_data["transaction_id"]
+        if transaction_id is not None:
+            history = history.filter(pk=transaction_id)
+    else:
+        history = history.none()
+
+    if request.method == "GET" and request.GET.get("format") == "csv" and lookup.is_valid():
+        response = csv_download("stock-movements.csv")
+        writer = csv.writer(response)
+        writer.writerow(["Transaction ID", "Date", "SKU", "Product", "Type", "Quantity", "Unit price", "Recorded by"])
+        for entry in history.iterator():
+            recorder = entry.recorded_by.get_username() if entry.recorded_by else ""
+            writer.writerow([
+                entry.pk, entry.created_at.isoformat(), csv_text(entry.product.sku),
+                csv_text(entry.product.name), csv_text(entry.kind), entry.quantity,
+                entry.unit_price, csv_text(recorder),
+            ])
+        return response
     page = Paginator(history, 25).get_page(request.GET.get("page"))
     return render(request, "inventory/movements.html", {
-        "form": form, "page": page, "query": query, "kind": kind,
+        "form": form, "page": page, "query": query, "kind": kind, "recorder": recorder,
+        "lookup": lookup,
     })
 
 
@@ -144,7 +172,7 @@ def stock_ledger(request, product_id):
         default=0,
         output_field=IntegerField(),
     )
-    entries = product.transaction_set.annotate(
+    entries = product.transaction_set.select_related("recorded_by").annotate(
         balance=F("product__opening_stock") + Window(
             expression=Sum(change), order_by=["created_at", "pk"],
         ),

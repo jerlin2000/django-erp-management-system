@@ -22,9 +22,15 @@ class ProductAdmin(admin.ModelAdmin):
 @admin.register(Transaction)
 class TransactionAdmin(admin.ModelAdmin):
     form = TransactionForm
-    list_display = ("product", "kind", "quantity", "unit_price", "created_at")
+    list_display = ("product", "kind", "quantity", "unit_price", "created_at", "recorded_by")
     list_filter = ("kind", "created_at")
     search_fields = ("product__sku", "product__name")
     autocomplete_fields = ("product",)
     ordering = ("-created_at", "-pk")
-    list_select_related = ("product",)
+    list_select_related = ("product", "recorded_by")
+    readonly_fields = ("recorded_by",)
+
+    def save_model(self, request, obj, form, change):
+        if not change:
+            obj.recorded_by = request.user
+        super().save_model(request, obj, form, change)
