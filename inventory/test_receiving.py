@@ -97,3 +97,27 @@ class ReceiveStockTests(TestCase):
         self.assertContains(self.client.get(url, {"q": "unmatched"}), "No replenishment items match")
         self.client.logout()
         self.assertEqual(self.client.get(url, {**query, "format": "csv"}).status_code, 302)
+
+    def test_target_needed_filters_replenishment_list_and_export(self):
+        url = reverse("replenishment")
+        Product.objects.bulk_create([
+            Product(sku=f"M-{i:02}", name="Desk lamp", opening_stock=10) for i in range(26)
+        ])
+        Product.objects.create(sku="FULL", name="Lamp", opening_stock=11)
+        Product.objects.create(sku="OTHER", name="Desk")
+        filters = {"q": "lamp", "target_needed": "1"}
+        page = self.client.get(url, filters)
+        self.assertContains(page, 'name="target_needed" value="1" checked')
+        self.assertContains(page, "target_needed=1&amp;page=2")
+        self.assertEqual(page.context["page"].paginator.count, 26)
+        second = self.client.get(url, {**filters, "page": 2})
+        self.assertEqual([item.sku for item in second.context["page"]], ["M-25"])
+
+        export = self.client.get(url, {**filters, "page": 2, "format": "csv"})
+        rows = list(csv.reader(StringIO(export.content.decode())))
+        self.assertEqual([row[0] for row in rows[1:]], [f"M-{i:02}" for i in range(26)])
+        Product.objects.filter(target_stock__isnull=True).update(target_stock=20)
+        self.assertContains(self.client.get(url, {"target_needed": "1"}), "No replenishment items match")
+        self.assertContains(self.client.get(url), "M-00")
+        self.client.logout()
+        self.assertEqual(self.client.get(url, {**filters, "format": "csv"}).status_code, 302)

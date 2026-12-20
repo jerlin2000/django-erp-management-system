@@ -54,12 +54,15 @@ def dashboard(request):
 @require_GET
 def replenishment(request):
     query = request.GET.get("q", "").strip()
+    target_needed = request.GET.get("target_needed") == "1"
     products = (
         Product.objects.matching_product(query).with_available_stock()
         .filter(available_stock__lte=F("reorder_point"))
         .annotate(order_quantity=F("target_stock") - F("available_stock"))
         .order_by("available_stock", "sku")
     )
+    if target_needed:
+        products = products.filter(target_stock__isnull=True)
     if request.GET.get("format") == "csv":
         response = csv_download("replenishment.csv")
         writer = csv.writer(response)
@@ -71,7 +74,9 @@ def replenishment(request):
             ])
         return response
     page = Paginator(products, 25).get_page(request.GET.get("page"))
-    return render(request, "inventory/replenishment.html", {"page": page, "query": query})
+    return render(request, "inventory/replenishment.html", {
+        "page": page, "query": query, "target_needed": target_needed,
+    })
 
 
 def csv_download(filename):
