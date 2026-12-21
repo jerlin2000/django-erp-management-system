@@ -38,7 +38,7 @@ class Product(models.Model):
         ]
 
     def __str__(self):
-        return self.name
+        return f"{self.sku} · {self.name}"
 
 
 class Transaction(models.Model):

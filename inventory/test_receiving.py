@@ -121,3 +121,30 @@ class ReceiveStockTests(TestCase):
         self.assertContains(self.client.get(url), "M-00")
         self.client.logout()
         self.assertEqual(self.client.get(url, {**filters, "format": "csv"}).status_code, 302)
+
+    def test_same_name_products_are_distinct_when_recording_a_movement(self):
+        other = Product.objects.create(sku="DESK-LAMP", name=self.product.name)
+        self.grant("view_transaction")
+        self.grant("add_transaction")
+        route = reverse("movements")
+        page = self.client.get(route)
+        for product in (self.product, other):
+            self.assertContains(
+                page, f'<option value="{product.pk}">{product.sku} · Lamp</option>', html=True,
+            )
+        saved = self.client.post(route, {
+            "product": other.pk, "kind": "purchase", "quantity": 3, "unit_price": "5.00",
+        })
+        self.assertRedirects(saved, route)
+        receipt = Transaction.objects.get()
+        self.assertEqual(receipt.product_id, other.pk)
+
+        autocomplete = reverse("admin:autocomplete")
+        params = {"app_label": "inventory", "model_name": "transaction", "field_name": "product", "term": "Lamp"}
+        self.assertEqual(self.client.get(autocomplete, params).status_code, 403)
+        self.grant("view_product")
+        results = self.client.get(autocomplete, params).json()["results"]
+        self.assertEqual(results, [
+            {"id": str(other.pk), "text": "DESK-LAMP · Lamp"},
+            {"id": str(self.product.pk), "text": "LAMP · Lamp"},
+        ])
