@@ -1,6 +1,7 @@
 import csv
 from datetime import datetime, timezone
 from io import StringIO
+from unittest.mock import patch
 
 from django.conf import settings
 from django.contrib.auth import get_user_model
@@ -224,6 +225,27 @@ class StockLedgerTests(TestCase):
             self.assertContains(self.client.get(reverse(route)), self.url)
         self.assertContains(self.client.get(self.url), "No transactions yet")
         self.assertEqual(self.client.get(reverse("stock_ledger", args=[999])).status_code, 404)
+
+    @override_timezone("Asia/Kolkata")
+    def test_calendar_shortcuts_use_local_dates_and_reset_the_previous_filters(self):
+        # Still January in UTC, already February in the ledger's time zone.
+        instant = datetime(2024, 1, 31, 19, tzinfo=timezone.utc)
+        day = "?since=2024-02-01&amp;through=2024-02-01"
+        month = "?since=2024-02-01&amp;through=2024-02-29"
+        self.assertEqual(self.client.get(self.url + "?since=2024-02-01").status_code, 403)
+        self.grant_view()
+        with patch("django.utils.timezone.now", return_value=instant):
+            page = self.client.get(self.url, {"through": "invalid", "page": 2})
+        self.assertContains(page, f'<a href="{day}">Today</a>', html=True)
+        self.assertContains(page, f'<a href="{month}">This month</a>', html=True)
+
+        for date_query, end_date in [(day, "2024-02-01"), (month, "2024-02-29")]:
+            url = self.url + date_query.replace("&amp;", "&")
+            statement = self.client.get(url)
+            self.assertContains(statement, f'name="through" value="{end_date}"')
+            export = self.client.get(url + "&format=csv")
+            rows = list(csv.reader(StringIO(export.content.decode())))
+            self.assertEqual([row[1] for row in rows[1:]], ["2024-02-01", end_date])
 
     @override_timezone("Asia/Kolkata")
     def test_cutoff_uses_local_midnight_and_closing_balance_on_every_page(self):

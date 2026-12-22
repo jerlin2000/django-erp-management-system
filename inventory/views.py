@@ -1,4 +1,5 @@
 import csv
+from calendar import monthrange
 
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import permission_required
@@ -8,7 +9,7 @@ from django.db import transaction
 from django.db.models import Case, F, IntegerField, Q, Sum, When, Window
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.timezone import localtime
+from django.utils.timezone import localdate, localtime
 from django.views.decorators.http import require_GET, require_http_methods
 
 from .forms import LedgerDateForm, TransactionForm
@@ -156,7 +157,13 @@ def ledger_csv(product, entries, since, through, opening_stock):
 def stock_ledger(request, product_id):
     product = get_object_or_404(Product.objects.with_available_stock(), pk=product_id)
     date_form = LedgerDateForm(request.GET)
-    context = {"product": product, "date_form": date_form}
+    today = localdate()
+    context = {
+        "product": product, "date_form": date_form,
+        "today": today.isoformat(),
+        "month_start": today.replace(day=1).isoformat(),
+        "month_end": today.replace(day=monthrange(today.year, today.month)[1]).isoformat(),
+    }
     if not date_form.is_valid():
         return render(request, "inventory/stock_ledger.html", context)
 

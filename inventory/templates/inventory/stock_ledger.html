@@ -3,6 +3,10 @@
 {% block title %}{{ product.sku }} · {% translate "Stock ledger" %}{% endblock %}
 {% block content %}
 <h2>{% translate "Stock ledger" %} · {{ product.name }} ({{ product.sku }})</h2>
+<p class="toolbar">
+    <a href="?since={{ today }}&amp;through={{ today }}">{% translate "Today" %}</a>
+    <a href="?since={{ month_start }}&amp;through={{ month_end }}">{% translate "This month" %}</a>
+</p>
 <form class="inventory-filters" method="get">
     <label>{{ date_form.since.label }} {{ date_form.since }}</label>
     <label>{{ date_form.through.label }} {{ date_form.through }}</label>
