@@ -44,7 +44,10 @@ Run the Django test suite with `python manage.py test`.
 The staff dashboard supports searching by SKU or product name, stock status
 filters, and a CSV download of all matching products. The page shows 25
 products at a time. The CSV includes opening stock, purchases, sales, and
-available stock.
+available stock. Choose **Download count sheet** for a physical inventory count.
+The sheet includes each matching SKU and product name, with a blank quantity
+column for the count. Both downloads use the current search and stock status
+and include every matching page.
 
 Give a staff user or group **Can view transaction** to review purchase and
 sales history. Also grant **Can add transaction** to record movements from the

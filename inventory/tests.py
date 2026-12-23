@@ -138,6 +138,34 @@ class InventoryWorkflowTests(TestCase):
         self.assertContains(response, "Only 2 units are available.")
         self.assertFalse(Transaction.objects.exists())
 
+    def test_physical_count_sheet_exports_blank_counts_for_all_matching_products(self):
+        Product.objects.bulk_create([
+            Product(sku=f"COUNT-{index:02}", name="Widget", opening_stock=4) for index in range(25)
+        ])
+        Product.objects.create(sku="EMPTY", name="Widget")
+        Product.objects.create(sku="OTHER", name="Cable", opening_stock=2)
+        self.product.name = "+Widget"
+        self.product.save(update_fields=["name"])
+        route = reverse("inventory_export")
+        params = {"sheet": "count", "q": "widget", "status": "low-stock", "page": 2}
+
+        outsider = get_user_model().objects.create_user(username="nonstaff")
+        self.client.force_login(outsider)
+        self.assertEqual(self.client.get(route, params).status_code, 302)
+        self.client.force_login(self.staff)
+        dashboard = self.client.get(reverse("dashboard"))
+        self.assertContains(dashboard, f'formaction="{route}" name="sheet" value="count"')
+        sheet = self.client.get(route, params)
+        self.assertEqual(sheet["Content-Disposition"], 'attachment; filename="stock-count-sheet.csv"')
+        rows = list(csv.reader(StringIO(sheet.content.decode())))
+        self.assertEqual(rows[0], ["SKU", "Product", "Counted quantity"])
+        self.assertEqual(rows[1:], [
+            ["'=ITEM", "'+Widget", ""],
+            *[[f"COUNT-{index:02}", "Widget", ""] for index in range(25)],
+        ])
+        empty = self.client.get(route, {**params, "q": "unmatched"})
+        self.assertEqual(list(csv.reader(StringIO(empty.content.decode()))), rows[:1])
+
     def test_inventory_export_matches_filters_across_pages(self):
         Product.objects.bulk_create([
             Product(sku=f"ITEM-{index:02}", name="Widget", opening_stock=5)

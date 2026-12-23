@@ -92,6 +92,14 @@ def csv_text(value):
 @require_GET
 def export_inventory(request):
     products, _, _ = inventory_selection(request.GET)
+    if request.GET.get("sheet") == "count":
+        response = csv_download("stock-count-sheet.csv")
+        writer = csv.writer(response)
+        writer.writerow(["SKU", "Product", "Counted quantity"])
+        for sku, name in products.values_list("sku", "name").iterator():
+            writer.writerow([csv_text(sku), csv_text(name), ""])
+        return response
+
     response = csv_download("inventory.csv")
     writer = csv.writer(response)
     writer.writerow(["SKU", "Product", "Opening stock", "Purchased", "Sold", "Available stock"])
