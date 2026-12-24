@@ -27,6 +27,7 @@
     <button type="submit">{% translate "Apply" %}</button>
     <button type="submit" formaction="{% url 'inventory_export' %}">{% translate "Download CSV" %}</button>
     <button type="submit" formaction="{% url 'inventory_export' %}" name="sheet" value="count">{% translate "Download count sheet" %}</button>
+    <button type="submit" formaction="{% url 'inventory_export' %}" name="sheet" value="print">{% translate "Printable count sheet" %}</button>
 </form>
 <div class="table-wrap">
 <table>

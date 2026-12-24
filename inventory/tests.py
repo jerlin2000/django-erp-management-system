@@ -166,6 +166,24 @@ class InventoryWorkflowTests(TestCase):
         empty = self.client.get(route, {**params, "q": "unmatched"})
         self.assertEqual(list(csv.reader(StringIO(empty.content.decode()))), rows[:1])
 
+    def test_printable_count_sheet_includes_every_filtered_product_with_blank_counts(self):
+        route = reverse("inventory_export")
+        params = {"sheet": "print", "q": "widget", "status": "low-stock", "page": 2}
+        self.assertEqual(self.client.get(route, params).status_code, 302)
+        self.client.force_login(self.staff)
+        products = [Product(sku=f"PRINT-{i:02}", name="Widget", opening_stock=3) for i in range(26)]
+        Product.objects.bulk_create(products)
+        Product.objects.create(sku="FULL", name="Widget", opening_stock=40)
+        Product.objects.create(sku="OTHER", name="Cable", opening_stock=2)
+        self.assertContains(self.client.get(reverse("dashboard")), 'name="sheet" value="print"')
+        page = self.client.get(route, params)
+        self.assertEqual(page["Cache-Control"], "private, no-store")
+        self.assertEqual(list(page.context["products"]), [
+            (p.sku, p.name) for p in [self.product, *products]
+        ])
+        self.assertContains(page, '<tr><td>PRINT-25</td><td>Widget</td><td></td></tr>', html=True)
+        self.assertContains(self.client.get(route, {**params, "q": "unmatched"}), "No products available")
+
     def test_inventory_export_matches_filters_across_pages(self):
         Product.objects.bulk_create([
             Product(sku=f"ITEM-{index:02}", name="Widget", opening_stock=5)

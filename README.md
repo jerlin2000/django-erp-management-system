@@ -47,7 +47,8 @@ products at a time. The CSV includes opening stock, purchases, sales, and
 available stock. Choose **Download count sheet** for a physical inventory count.
 The sheet includes each matching SKU and product name, with a blank quantity
 column for the count. Both downloads use the current search and stock status
-and include every matching page.
+and include every matching page. For a paper count, choose **Printable count
+sheet**, then **Print**. Column headings repeat on each printed page.
 
 Give a staff user or group **Can view transaction** to review purchase and
 sales history. Also grant **Can add transaction** to record movements from the

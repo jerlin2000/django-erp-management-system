@@ -92,7 +92,14 @@ def csv_text(value):
 @require_GET
 def export_inventory(request):
     products, _, _ = inventory_selection(request.GET)
-    if request.GET.get("sheet") == "count":
+    sheet = request.GET.get("sheet")
+    if sheet == "print":
+        response = render(request, "inventory/count_sheet.html", {
+            "products": products.values_list("sku", "name"),
+        })
+        response["Cache-Control"] = "private, no-store"
+        return response
+    if sheet == "count":
         response = csv_download("stock-count-sheet.csv")
         writer = csv.writer(response)
         writer.writerow(["SKU", "Product", "Counted quantity"])
