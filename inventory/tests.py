@@ -346,11 +346,11 @@ class MovementRecorderTests(TestCase):
             Transaction.objects.filter(product=self.product, recorded_by=self.clerk, kind="purchase")
             .order_by("-created_at", "-pk").values_list("pk", flat=True)
         ))
-        self.assertEqual(rows[1][2:], ["TRACK", "'+Tracked, item", "purchase", "1", "3.20", "'=clerk"])
+        self.assertEqual(rows[1][2:], ["TRACK", "'+Tracked, item", "purchase", "1", "3.20", "'=clerk", "3.20"])
         unknown = self.client.get(url, {**filters, "recorder": "unknown"})
         legacy_rows = list(csv.reader(StringIO(unknown.content.decode())))
         self.assertEqual(len(legacy_rows), 2)
-        self.assertEqual(legacy_rows[1][-1], "")
+        self.assertEqual(legacy_rows[1][legacy_rows[0].index("Recorded by")], "")
 
     def test_lookup_by_exported_transaction_id(self):
         route = reverse("movements")
@@ -376,3 +376,23 @@ class MovementRecorderTests(TestCase):
                 self.assertIn("transaction_id", invalid.context["lookup"].errors)
                 self.assertNotIn("Content-Disposition", invalid.headers)
                 self.assertEqual(invalid.context["page"].paginator.count, 0)
+
+    def test_movement_line_totals_match_history_and_csv(self):
+        url = reverse("movements")
+        self.clerk.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+        for kind, quantity, price, expected in [
+            ("purchase", 3, "2.35", "7.05"),
+            ("sale", 4, "0.10", "0.40"),
+            ("purchase", 8, "0.00", "0.00"),
+        ]:
+            with self.subTest(kind=kind, price=price):
+                entry = Transaction.objects.create(
+                    product=self.product, kind=kind, quantity=quantity, unit_price=price,
+                )
+                params = {"transaction_id": entry.pk}
+                self.assertContains(self.client.get(url, params), f"<td>{expected}</td>", html=True)
+                response = self.client.get(url, {**params, "format": "csv"})
+                rows = list(csv.DictReader(StringIO(response.content.decode())))
+                self.assertEqual([row["Line total"] for row in rows], [expected])

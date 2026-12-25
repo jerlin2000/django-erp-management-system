@@ -47,3 +47,7 @@ class Transaction(models.Model):
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, editable=False,
         verbose_name=_("Recorded by"),
     )
+
+    @property
+    def line_total(self):
+        return self.quantity * self.unit_price

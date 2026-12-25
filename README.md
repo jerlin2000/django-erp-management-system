@@ -51,7 +51,9 @@ sales history. Also grant **Can add transaction** to record movements from the
 dashboard. The history can be searched by product and filtered by movement
 type. Under **Recorded by**, choose **My entries** or **Unknown** to narrow
 the results further. **Download CSV** exports every matching transaction across
-all pages, with a blank recorder for unknown entries. New sales submitted through this screen or Django admin are rejected
+all pages, with a blank recorder for unknown entries. In the history and CSV,
+**Line total** is the quantity multiplied by the recorded unit price.
+New sales submitted through this screen or Django admin are rejected
 when they exceed available stock. Historical admin edits and deletions retain
 their existing behavior.
 

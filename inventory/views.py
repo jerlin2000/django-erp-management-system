@@ -145,13 +145,13 @@ def movements(request):
     if request.method == "GET" and request.GET.get("format") == "csv" and lookup.is_valid():
         response = csv_download("stock-movements.csv")
         writer = csv.writer(response)
-        writer.writerow(["Transaction ID", "Date", "SKU", "Product", "Type", "Quantity", "Unit price", "Recorded by"])
+        writer.writerow(["Transaction ID", "Date", "SKU", "Product", "Type", "Quantity", "Unit price", "Recorded by", "Line total"])
         for entry in history.iterator():
             recorder = entry.recorded_by.get_username() if entry.recorded_by else ""
             writer.writerow([
                 entry.pk, entry.created_at.isoformat(), csv_text(entry.product.sku),
                 csv_text(entry.product.name), csv_text(entry.kind), entry.quantity,
-                entry.unit_price, csv_text(recorder),
+                entry.unit_price, csv_text(recorder), entry.line_total,
             ])
         return response
     page = Paginator(history, 25).get_page(request.GET.get("page"))
