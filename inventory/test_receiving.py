@@ -148,3 +148,25 @@ class ReceiveStockTests(TestCase):
             {"id": str(other.pk), "text": "DESK-LAMP · Lamp"},
             {"id": str(self.product.pk), "text": "LAMP · Lamp"},
         ])
+
+    def test_receipt_shows_last_purchase_price_for_this_sku(self):
+        self.grant("view_transaction")
+        self.grant("add_transaction")
+        self.assertNotContains(self.client.get(self.url), "Last purchase on")
+        first = Transaction.objects.create(product=self.product, kind="purchase", quantity=2, unit_price="3.25")
+        latest = Transaction.objects.create(product=self.product, kind="purchase", quantity=1, unit_price="0.00")
+        Transaction.objects.filter(pk=latest.pk).update(created_at=first.created_at)
+        Transaction.objects.create(product=self.product, kind="sale", quantity=1, unit_price="9.50")
+        other = Product.objects.create(sku="DESK", name=self.product.name)
+        Transaction.objects.create(product=other, kind="purchase", quantity=1, unit_price="4.20")
+
+        page = self.client.get(self.url)
+        self.assertEqual(page.context["last_purchase"].pk, latest.pk)
+        self.assertContains(page, "at 0.00 per unit.")
+        self.assertIsNone(page.context["form"]["unit_price"].value())
+        invalid = self.client.post(self.url, {"quantity": 1})
+        self.assertFormError(invalid.context["form"], "unit_price", "This field is required.")
+        self.assertContains(invalid, "at 0.00 per unit.")
+
+        self.assertRedirects(self.client.post(self.url, {"quantity": 1, "unit_price": "3.75"}), reverse("movements"))
+        self.assertContains(self.client.get(self.url), "at 3.75 per unit.")

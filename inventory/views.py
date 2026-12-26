@@ -131,7 +131,10 @@ def movements(request, product_id=None):
                 return redirect("movements")
 
     if product is not None:
-        return render(request, "inventory/receive_stock.html", {"product": product, "form": form})
+        last_purchase = product.transaction_set.filter(kind="purchase").order_by("-created_at", "-pk").first()
+        return render(request, "inventory/receive_stock.html", {
+            "product": product, "form": form, "last_purchase": last_purchase,
+        })
 
     query = request.GET.get("q", "").strip()
     kind = request.GET.get("kind", "")

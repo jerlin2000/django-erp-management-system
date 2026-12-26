@@ -56,7 +56,8 @@ their existing behavior.
 ## Replenishment planning
 
 Staff with permission to view and add transactions can select **Receive stock**
-from the replenishment list. Confirm the actual units received and their unit
+from the replenishment list. If the SKU has a previous purchase, its date and
+unit price appear on the receipt form for comparison. Confirm the actual units received and their unit
 price, then save the purchase to update inventory. Search by SKU or product
 name to narrow the list. Select **Target needed** to find products that
 require replenishment and have no target stock level. Download CSV includes
