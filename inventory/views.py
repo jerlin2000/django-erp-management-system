@@ -1,5 +1,6 @@
 import csv
 
+from django import urls
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import PermissionDenied
@@ -26,9 +27,7 @@ def inventory_selection(params):
     if status not in STOCK_FILTERS:
         status = ""
 
-    products = Product.objects.with_available_stock().order_by("sku")
-    if query:
-        products = products.filter(Q(sku__icontains=query) | Q(name__icontains=query))
+    products = Product.objects.matching_product(query).with_available_stock().order_by("sku")
     if status:
         products = products.filter(**STOCK_FILTERS[status])
     return products, query, status
@@ -55,12 +54,16 @@ def dashboard(request):
 @staff_member_required
 @require_GET
 def replenishment(request):
+    query = request.GET.get("q", "").strip()
+    target_needed = request.GET.get("target_needed") == "1"
     products = (
-        Product.objects.with_available_stock()
+        Product.objects.matching_product(query).with_available_stock()
         .filter(available_stock__lte=F("reorder_point"))
         .annotate(order_quantity=F("target_stock") - F("available_stock"))
         .order_by("available_stock", "sku")
     )
+    if target_needed:
+        products = products.filter(target_stock__isnull=True)
     if request.GET.get("format") == "csv":
         response = csv_download("replenishment.csv")
         writer = csv.writer(response)
@@ -72,7 +75,9 @@ def replenishment(request):
             ])
         return response
     page = Paginator(products, 25).get_page(request.GET.get("page"))
-    return render(request, "inventory/replenishment.html", {"page": page})
+    return render(request, "inventory/replenishment.html", {
+        "page": page, "query": query, "target_needed": target_needed,
+    })
 
 
 def csv_download(filename):
@@ -106,19 +111,34 @@ def export_inventory(request):
 @staff_member_required
 @permission_required("inventory.view_transaction", raise_exception=True)
 @require_http_methods(["GET", "POST"])
-def movements(request):
-    form = None
+def movements(request, product_id=None):
     can_add = request.user.has_perm("inventory.add_transaction")
+    if not can_add and (product_id is not None or request.method == "POST"):
+        raise PermissionDenied
+
+    data = request.POST if request.method == "POST" else None
+    product = None
+    form = None
+    if product_id is not None:
+        product = get_object_or_404(Product.objects.with_available_stock(), pk=product_id)
+        form = TransactionForm.for_receipt(product, data)
+    elif can_add:
+        form = TransactionForm(data)
+
     if request.method == "POST":
-        if not can_add:
-            raise PermissionDenied
-        form = TransactionForm(request.POST)
         with transaction.atomic():
             if form.is_valid():
                 form.save()
+                if product is not None and request.POST.get("return_to") == "replenishment":
+                    filters = {key: request.GET[key] for key in ("q", "target_needed", "page") if key in request.GET}
+                    return redirect(urls.reverse("replenishment", query=filters))
                 return redirect("movements")
-    elif can_add:
-        form = TransactionForm()
+
+    if product is not None:
+        last_purchase = product.transaction_set.filter(kind="purchase").order_by("-created_at", "-pk").first()
+        return render(request, "inventory/receive_stock.html", {
+            "product": product, "form": form, "last_purchase": last_purchase,
+        })
 
     query = request.GET.get("q", "").strip()
     kind = request.GET.get("kind", "")

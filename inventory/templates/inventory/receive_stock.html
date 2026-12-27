@@ -1,0 +1,13 @@
+{% extends "inventory/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Receive stock" %}{% endblock %}
+{% block content %}
+<section class="card movement-form">
+    <h2>{% translate "Receive stock" %} · {{ product.sku }} · {{ product.name }}</h2>
+    <p>{% translate "Confirm the quantity received and the unit price before saving." %}</p>
+    {% if last_purchase %}
+    <p>{% blocktranslate with price=last_purchase.unit_price date=last_purchase.created_at|date:"SHORT_DATE_FORMAT" %}Last purchase on {{ date }} at {{ price }} per unit.{% endblocktranslate %}</p>
+    {% endif %}
+    {% include "inventory/movement_form.html" %}
+</section>
+{% endblock %}

@@ -5,11 +5,7 @@
 {% if form %}
 <section class="card movement-form" aria-labelledby="movement-heading">
     <h2 id="movement-heading">{% translate "Record a purchase or sale" %}</h2>
-    <form method="post" action="{% url 'movements' %}">
-        {% csrf_token %}
-        {{ form.as_p }}
-        <button type="submit">{% translate "Save" %}</button>
-    </form>
+    {% include "inventory/movement_form.html" %}
 </section>
 {% endif %}
 <h2>{% translate "Recent transactions" %}</h2>

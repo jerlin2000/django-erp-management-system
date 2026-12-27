@@ -10,6 +10,7 @@ urlpatterns = [
     path("", dashboard, name="dashboard"),
     path("inventory/replenishment/", replenishment, name="replenishment"),
     path("inventory/products/<int:product_id>/ledger/", stock_ledger, name="stock_ledger"),
+    path("inventory/products/<int:product_id>/receive/", movements, name="receive_stock"),
     path("inventory/export/", export_inventory, name="inventory_export"),
     path("inventory/movements/", movements, name="movements"),
 ]
