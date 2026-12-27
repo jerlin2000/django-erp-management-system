@@ -46,7 +46,7 @@
             <td>{% if product.target_stock == None %}{% translate "Target needed" %}{% else %}{{ product.target_stock }}{% endif %}</td>
             <td>{{ product.order_quantity|default_if_none:"—" }}</td>
             {% if perms.inventory.view_transaction and perms.inventory.add_transaction %}
-            <td><a href="{% url 'receive_stock' product.pk %}">{% translate "Receive stock" %}</a></td>
+            <td><a href="{% url 'receive_stock' product.pk %}{% querystring %}">{% translate "Receive stock" %}</a></td>
             {% endif %}
         </tr>
     {% empty %}

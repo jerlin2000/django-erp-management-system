@@ -170,3 +170,29 @@ class ReceiveStockTests(TestCase):
 
         self.assertRedirects(self.client.post(self.url, {"quantity": 1, "unit_price": "3.75"}), reverse("movements"))
         self.assertContains(self.client.get(self.url), "at 3.75 per unit.")
+
+    def test_save_and_return_resumes_filtered_queue_after_a_receipt(self):
+        self.grant("view_transaction")
+        self.grant("add_transaction")
+        self.product.target_stock = None
+        self.product.save(update_fields=["target_stock"])
+        Product.objects.bulk_create([
+            Product(sku=f"DESK-{i:02}", name="Lamp", opening_stock=2) for i in range(25)
+        ])
+        filters = {"q": "Lamp", "target_needed": "1", "page": "2"}
+        queue = reverse("replenishment", query=filters)
+        route = reverse("receive_stock", args=[self.product.pk], query=filters)
+        self.assertContains(self.client.get(queue), f'<a href="{route}">Receive stock</a>', html=True)
+        self.assertContains(self.client.get(route), "Save and return to replenishment")
+        data = {"quantity": 8, "return_to": "replenishment"}
+        invalid = self.client.post(route, data)
+        self.assertContains(invalid, 'action="' + route.replace("&", "&amp;") + '"')
+        self.assertFalse(Transaction.objects.exists())
+
+        result = self.client.post(route + "&format=csv", {**data, "unit_price": "2.75"}, follow=True)
+        self.assertEqual(result.redirect_chain, [(queue, 302)])
+        self.assertTemplateUsed(result, "inventory/replenishment.html")
+        self.assertEqual(result.context["page"].number, 1)
+        self.assertEqual(result.context["page"].paginator.count, 25)
+        self.assertNotContains(result, self.url)
+        self.assertEqual(Transaction.objects.get().product_id, self.product.pk)

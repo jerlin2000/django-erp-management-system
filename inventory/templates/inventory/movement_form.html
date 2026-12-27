@@ -1,6 +1,9 @@
 {% load i18n %}
-<form method="post" action="{{ request.path }}">
+<form method="post" action="{% if product %}{{ request.get_full_path }}{% else %}{{ request.path }}{% endif %}">
     {% csrf_token %}
     {{ form.as_p }}
     <button type="submit">{% translate "Save" %}</button>
+    {% if product %}
+    <button type="submit" name="return_to" value="replenishment">{% translate "Save and return to replenishment" %}</button>
+    {% endif %}
 </form>

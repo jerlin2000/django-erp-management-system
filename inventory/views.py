@@ -1,5 +1,6 @@
 import csv
 
+from django import urls
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth.decorators import permission_required
 from django.core.exceptions import PermissionDenied
@@ -128,6 +129,9 @@ def movements(request, product_id=None):
         with transaction.atomic():
             if form.is_valid():
                 form.save()
+                if product is not None and request.POST.get("return_to") == "replenishment":
+                    filters = {key: request.GET[key] for key in ("q", "target_needed", "page") if key in request.GET}
+                    return redirect(urls.reverse("replenishment", query=filters))
                 return redirect("movements")
 
     if product is not None:
