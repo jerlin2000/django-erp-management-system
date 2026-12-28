@@ -6,6 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Case, F, IntegerField, Q, Sum, When, Window
+from django.db.models.functions import Lower
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
@@ -31,6 +32,8 @@ def inventory_selection(params):
         products = products.filter(Q(sku__icontains=query) | Q(name__icontains=query))
     if status:
         products = products.filter(**STOCK_FILTERS[status])
+    if params.get("sort") == "name":
+        products = products.order_by(Lower("name"), "sku")
     return products, query, status
 
 

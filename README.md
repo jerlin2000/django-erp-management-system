@@ -46,7 +46,9 @@ filters, and a CSV download of all matching products. The page shows 25
 products at a time. The CSV includes opening stock, purchases, sales, and
 available stock. Choose **Download count sheet** for a physical inventory count.
 The sheet includes each matching SKU and product name, with a blank quantity
-column for the count. Both downloads use the current search and stock status
+column for the count. Use **Sort by** to order the dashboard and count sheets
+by SKU or product name. Products with the same name are ordered by SKU.
+Both downloads use the selected order, search, and stock status
 and include every matching page. For a paper count, choose **Printable count
 sheet**, then **Print**. Column headings repeat on each printed page.
 

@@ -184,6 +184,32 @@ class InventoryWorkflowTests(TestCase):
         self.assertContains(page, '<tr><td>PRINT-25</td><td>Widget</td><td></td></tr>', html=True)
         self.assertContains(self.client.get(route, {**params, "q": "unmatched"}), "No products available")
 
+    def test_product_name_sort_is_shared_by_dashboard_and_exports(self):
+        self.client.force_login(self.staff)
+        self.product.sku = "W-00"
+        self.product.save(update_fields=["sku"])
+        Product.objects.bulk_create([
+            Product(sku=f"Z-{i:02}", name="apple" if i % 2 else "Apple", opening_stock=2)
+            for i in range(25)
+        ])
+        Product.objects.create(sku="A-00", name="Banana", opening_stock=2)
+        Product.objects.create(sku="EXCLUDED", name="Apricot", opening_stock=20)
+        params = {"sort": "name", "status": "low-stock", "page": 2}
+        expected = [f"Z-{i:02}" for i in range(25)] + ["A-00", self.product.sku]
+        dashboard = self.client.get(reverse("dashboard"), params)
+        self.assertContains(dashboard, '<option value="name" selected>Product name</option>', html=True)
+        self.assertEqual([p.sku for p, stock in dashboard.context["rows"]], expected[25:])
+        export_url = reverse("inventory_export")
+        printed = self.client.get(export_url, {**params, "sheet": "print"})
+        self.assertEqual([sku for sku, name in printed.context["products"]], expected)
+        for sheet in ["count", ""]:
+            with self.subTest(sheet=sheet):
+                response = self.client.get(export_url, {**params, "sheet": sheet})
+                rows = csv.DictReader(StringIO(response.content.decode()))
+                self.assertEqual([row["SKU"] for row in rows], expected)
+        fallback = self.client.get(reverse("dashboard"), {"sort": "unknown"})
+        self.assertEqual(fallback.context["rows"][0][0].sku, "A-00")
+
     def test_inventory_export_matches_filters_across_pages(self):
         Product.objects.bulk_create([
             Product(sku=f"ITEM-{index:02}", name="Widget", opening_stock=5)

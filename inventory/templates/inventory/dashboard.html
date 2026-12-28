@@ -24,6 +24,12 @@
             <option value="out-of-stock"{% if stock_status == "out-of-stock" %} selected{% endif %}>{% translate "Out of Stock" %}</option>
         </select>
     </label>
+    <label>{% translate "Sort by" %}
+        <select name="sort">
+            <option value="sku">SKU</option>
+            <option value="name"{% if request.GET.sort == "name" %} selected{% endif %}>{% translate "Product name" %}</option>
+        </select>
+    </label>
     <button type="submit">{% translate "Apply" %}</button>
     <button type="submit" formaction="{% url 'inventory_export' %}">{% translate "Download CSV" %}</button>
     <button type="submit" formaction="{% url 'inventory_export' %}" name="sheet" value="count">{% translate "Download count sheet" %}</button>
