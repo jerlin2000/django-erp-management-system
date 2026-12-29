@@ -61,3 +61,20 @@ reorder point. Open **Products to reorder** on the dashboard to see products
 at or below their thresholds, ordered by available stock. Suggested quantity
 is target stock minus available stock. Products without targets are listed
 with a blank suggestion. Download the full list as CSV for purchasing.
+
+## Stock ledger reconciliation
+
+Staff with **Can view transaction** can open a SKU's ledger and set a
+**From date**, a **Through date**, or both. Both dates include the full local
+calendar day. Select **Today** or **This month** to fill in the local date range
+and open that statement. The period's opening stock includes all earlier movements.
+The ledger shows all units purchased and sold in the selected period, across
+every page. Closing stock equals opening stock plus units purchased minus units sold. Later corrections to those records
+can change a historical balance. Clear the dates to return to the current ledger.
+
+Select **Oldest first** to follow the running balance from the start of the
+period across all pages. The CSV always uses this chronological order.
+
+Use **Download CSV** to save a single SKU's statement for the selected dates.
+The file starts with opening stock, lists every movement in chronological
+order with its transaction ID and resulting balance, and ends with closing stock.
