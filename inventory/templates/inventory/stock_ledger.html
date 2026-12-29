@@ -4,12 +4,15 @@
 {% block content %}
 <h2>{% translate "Stock ledger" %} · {{ product.name }} ({{ product.sku }})</h2>
 <p class="toolbar">
-    <a href="?since={{ today }}&amp;through={{ today }}">{% translate "Today" %}</a>
-    <a href="?since={{ month_start }}&amp;through={{ month_end }}">{% translate "This month" %}</a>
+    <a href="?since={{ today }}&amp;through={{ today }}{% if oldest_first %}&amp;order=oldest{% endif %}">{% translate "Today" %}</a>
+    <a href="?since={{ month_start }}&amp;through={{ month_end }}{% if oldest_first %}&amp;order=oldest{% endif %}">{% translate "This month" %}</a>
 </p>
 <form class="inventory-filters" method="get">
     <label>{{ date_form.since.label }} {{ date_form.since }}</label>
     <label>{{ date_form.through.label }} {{ date_form.through }}</label>
+    <label>{% translate "Oldest first" %}
+        <input type="checkbox" name="order" value="oldest"{% if oldest_first %} checked{% endif %}>
+    </label>
     <button type="submit">{% translate "Apply" %}</button>
     <button type="submit" name="format" value="csv">{% translate "Download CSV" %}</button>
     {% if date_form.since.value or date_form.through.value %}<a href="{% url 'stock_ledger' product.pk %}">{% translate "Clear" %}</a>{% endif %}

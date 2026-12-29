@@ -157,10 +157,11 @@ def ledger_csv(product, entries, since, through, opening_stock):
 def stock_ledger(request, product_id):
     product = get_object_or_404(Product.objects.with_available_stock(), pk=product_id)
     date_form = LedgerDateForm(request.GET)
+    oldest_first = request.GET.get("order") == "oldest"
     today = localdate()
     context = {
         "product": product, "date_form": date_form,
-        "today": today.isoformat(),
+        "today": today.isoformat(), "oldest_first": oldest_first,
         "month_start": today.replace(day=1).isoformat(),
         "month_end": today.replace(day=monthrange(today.year, today.month)[1]).isoformat(),
     }
@@ -205,5 +206,7 @@ def stock_ledger(request, product_id):
         since=since, through=through, opening_stock=opening_stock, totals=totals,
         closing_stock=opening_stock + totals["purchased"] - totals["sold"],
     )
+    if oldest_first:
+        entries = entries.order_by("created_at", "pk")
     context["page"] = Paginator(entries, 25).get_page(request.GET.get("page"))
     return render(request, "inventory/stock_ledger.html", context)

@@ -121,3 +121,6 @@ msgstr "மொத்தம் %(total)s பக்கங்களில் பக
 
 msgid "Enter a valid date."
 msgstr "செல்லுபடியாகும் தேதியை உள்ளிடவும்."
+
+msgid "Oldest first"
+msgstr "பழைய பதிவுகள் முதலில்"

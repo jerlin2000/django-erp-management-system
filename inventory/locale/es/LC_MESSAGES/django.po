@@ -118,3 +118,6 @@ msgstr "Anterior"
 #, python-format
 msgid "Page %(current)s of %(total)s"
 msgstr "Página %(current)s de %(total)s"
+
+msgid "Oldest first"
+msgstr "Más antiguos primero"

@@ -383,6 +383,28 @@ class StockLedgerTests(TestCase):
         self.assertContains(invalid, "Enter a valid date")
         self.assertNotContains(invalid, "<table>")
 
+    def test_oldest_first_matches_export_order_and_balances_across_pages(self):
+        params = {"order": "oldest", "since": "2026-12-01", "through": "2026-12-31"}
+        self.assertEqual(self.client.get(self.url, params).status_code, 403)
+        self.grant_view()
+        prior = Transaction.objects.create(product=self.product, kind="purchase", quantity=4, unit_price=1)
+        Transaction.objects.filter(pk=prior.pk).update(created_at=datetime(2026, 11, 15, tzinfo=timezone.utc))
+        Transaction.objects.bulk_create([
+            Transaction(product=self.product, kind="purchase", quantity=2, unit_price=1) for _ in range(26)
+        ])
+        self.product.transaction_set.exclude(pk=prior.pk).update(created_at=datetime(2026, 12, 10, tzinfo=timezone.utc))
+        first = self.client.get(self.url, params)
+        self.assertContains(first, 'name="order" value="oldest" checked')
+        self.assertContains(first, '&amp;order=oldest">Today</a>')
+        self.assertEqual(first.context["opening_stock"], 9)
+        second = self.client.get(self.url, {**params, "page": 2})
+        rows = [*first.context["page"], *second.context["page"]]
+        self.assertEqual([entry.balance for entry in rows], list(range(11, 62, 2)))
+        export = self.client.get(self.url, {**params, "format": "csv"})
+        csv_rows = list(csv.DictReader(StringIO(export.content.decode())))[1:-1]
+        self.assertEqual([(int(row["Transaction ID"]), int(row["Stock balance"])) for row in csv_rows],
+                         [(entry.pk, entry.balance) for entry in rows])
+
     def test_running_balance_spans_pages_and_orders_tied_movements(self):
         self.grant_view()
         purchases = [Transaction(product=self.product, kind="purchase", quantity=2, unit_price=1)
