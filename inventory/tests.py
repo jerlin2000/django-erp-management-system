@@ -239,3 +239,182 @@ class StockLedgerTests(TestCase):
         self.assertEqual([row.balance for row in rows], [52, *range(55, 8, -2)])
         older = self.client.get(self.url, {"page": 2}).context["page"]
         self.assertEqual([row.balance for row in older], [7])
+
+
+class MovementRecorderTests(TestCase):
+    def setUp(self):
+        users = get_user_model().objects
+        self.clerk = users.create_user(username="receiving-clerk", is_staff=True)
+        self.admin = users.create_superuser(username="supervisor")
+        self.product = Product.objects.create(sku="TRACK", name="Tracked item", opening_stock=5)
+        self.payload = {
+            "product": self.product.pk, "kind": "sale", "quantity": 2, "unit_price": "3.00",
+            "recorded_by": self.admin.pk,
+        }
+        self.client.force_login(self.clerk)
+
+    def test_recorder_comes_from_authenticated_user_and_is_visible_in_history(self):
+        url = reverse("movements")
+        self.clerk.user_permissions.add(*Permission.objects.filter(
+            content_type__app_label="inventory", codename__in=["view_transaction", "add_transaction"],
+        ))
+        self.assertRedirects(self.client.post(url, self.payload), url)
+        entry = Transaction.objects.get()
+        self.assertEqual(entry.recorded_by, self.clerk)
+        self.assertContains(self.client.get(url), self.clerk.username)
+        self.assertContains(self.client.get(reverse("stock_ledger", args=[self.product.pk])), self.clerk.username)
+
+        self.client.force_login(self.admin)
+        edit = reverse("admin:inventory_transaction_change", args=[entry.pk])
+        self.assertEqual(self.client.post(edit, {**self.payload, "quantity": 1}).status_code, 302)
+        entry.refresh_from_db()
+        self.assertEqual(entry.recorded_by, self.clerk)
+        self.clerk.delete()
+        entry.refresh_from_db()
+        self.assertIsNone(entry.recorded_by)
+        self.assertContains(self.client.get(url), "Unknown")
+        self.assertEqual(Product.objects.with_available_stock().get().available_stock, 4)
+
+    def test_admin_creation_records_admin_and_permission_denial_records_nothing(self):
+        route = reverse("admin:inventory_transaction_add")
+        self.assertEqual(self.client.post(reverse("movements"), self.payload).status_code, 403)
+        self.assertEqual(self.client.post(route, self.payload).status_code, 403)
+        self.assertFalse(Transaction.objects.exists())
+        self.client.force_login(self.admin)
+        response = self.client.post(route, {**self.payload, "recorded_by": self.clerk.pk})
+        self.assertEqual(response.status_code, 302)
+        self.assertEqual(Transaction.objects.get().recorded_by, self.admin)
+
+    def test_admin_recorder_filter_lists_contributors_and_unknown_entries(self):
+        url = reverse("admin:inventory_transaction_changelist")
+        unused = get_user_model().objects.create_user(username="unused-staff", is_staff=True)
+        for kind, recorder in [("purchase", self.clerk), ("sale", self.clerk),
+                               ("purchase", self.admin), ("sale", None)]:
+            Transaction.objects.create(product=self.product, kind=kind, quantity=1, unit_price=2,
+                                       recorded_by=recorder)
+        params = {"recorded_by__id__exact": self.clerk.pk, "kind__exact": "sale", "q": "TRACK"}
+        self.assertEqual(self.client.get(url, params).status_code, 403)
+        self.clerk.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+        page = self.client.get(url, params)
+        self.assertContains(page, "recorded_by__isnull=True")
+        self.assertContains(page, self.admin.username)
+        self.assertNotContains(page, unused.username)
+        self.assertEqual([(r.kind, r.recorded_by_id) for r in page.context["cl"].result_list],
+                         [("sale", self.clerk.pk)])
+        legacy = self.client.get(url, {"recorded_by__isnull": "True"})
+        self.assertContains(legacy, "Unknown")
+        self.assertEqual([r.recorded_by_id for r in legacy.context["cl"].result_list], [None])
+
+    def test_history_filters_by_recorder_alongside_product_and_type(self):
+        route = reverse("movements")
+        self.assertEqual(self.client.get(route, {"recorder": "mine"}).status_code, 403)
+        self.clerk.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+        other = Product.objects.create(sku="OTHER", name="Other item")
+        for product, kind, actor in [
+            (self.product, "purchase", self.clerk),
+            (self.product, "purchase", self.admin),
+            (self.product, "purchase", None),
+            (self.product, "sale", self.clerk),
+            (other, "purchase", self.clerk),
+        ]:
+            Transaction.objects.create(
+                product=product, kind=kind, recorded_by=actor, quantity=1, unit_price=1,
+            )
+
+        for selection, expected in [
+            ("mine", [self.clerk.pk]),
+            ("unknown", [None]),
+            ("", [None, self.admin.pk, self.clerk.pk]),
+        ]:
+            with self.subTest(recorder=selection):
+                response = self.client.get(route, {"q": "TRACK", "kind": "purchase", "recorder": selection})
+                self.assertEqual(response.status_code, 200)
+                self.assertContains(response, 'name="recorder"')
+                self.assertEqual([entry.recorded_by_id for entry in response.context["page"]], expected)
+
+    def test_read_only_movement_export_includes_all_filtered_pages(self):
+        url = reverse("movements")
+        filters = {"q": "TRACK", "kind": "purchase", "recorder": "mine", "page": 2, "format": "csv"}
+        self.assertEqual(self.client.get(url, filters).status_code, 403)
+        self.clerk.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+        self.clerk.username = "=clerk"
+        self.clerk.save()
+        self.product.name = "+Tracked, item"
+        self.product.save()
+        other = Product.objects.create(sku="OTHER", name="Other")
+        for product, kind, recorder, count in [
+            (self.product, "purchase", self.clerk, 26),
+            (self.product, "sale", self.clerk, 1),
+            (self.product, "purchase", None, 1),
+            (other, "purchase", self.clerk, 1),
+        ]:
+            Transaction.objects.bulk_create([
+                Transaction(product=product, kind=kind, recorded_by=recorder, quantity=1, unit_price="3.20")
+                for _ in range(count)
+            ])
+
+        response = self.client.get(url, filters)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response["Content-Disposition"], 'attachment; filename="stock-movements.csv"')
+        rows = list(csv.reader(StringIO(response.content.decode())))
+        self.assertEqual(len(rows), 27)
+        self.assertEqual([int(row[0]) for row in rows[1:]], list(
+            Transaction.objects.filter(product=self.product, recorded_by=self.clerk, kind="purchase")
+            .order_by("-created_at", "-pk").values_list("pk", flat=True)
+        ))
+        self.assertEqual(rows[1][2:], ["TRACK", "'+Tracked, item", "purchase", "1", "3.20", "'=clerk", "3.20"])
+        unknown = self.client.get(url, {**filters, "recorder": "unknown"})
+        legacy_rows = list(csv.reader(StringIO(unknown.content.decode())))
+        self.assertEqual(len(legacy_rows), 2)
+        self.assertEqual(legacy_rows[1][legacy_rows[0].index("Recorded by")], "")
+
+    def test_lookup_by_exported_transaction_id(self):
+        route = reverse("movements")
+        matching = Transaction.objects.create(product=self.product, kind="purchase", quantity=2, unit_price=1)
+        Transaction.objects.create(product=self.product, kind="purchase", quantity=2, unit_price=1)
+        params = {"transaction_id": str(matching.pk)}
+        self.assertEqual(self.client.get(route, params).status_code, 403)
+        self.clerk.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+        page = self.client.get(route, params)
+        self.assertEqual(list(page.context["page"]), [matching])
+        self.assertContains(page, f"<td>{matching.pk}</td>", html=True)
+        export = self.client.get(route, {**params, "format": "csv"})
+        rows = list(csv.reader(StringIO(export.content.decode())))
+        self.assertEqual([row[0] for row in rows], ["Transaction ID", str(matching.pk)])
+        mismatch = self.client.get(route, {**params, "kind": "sale"})
+        self.assertContains(mismatch, "No matching transactions")
+
+        for invalid_id in ("abc", "0", str(2**63)):
+            with self.subTest(invalid_id=invalid_id):
+                invalid = self.client.get(route, {"transaction_id": invalid_id, "format": "csv"})
+                self.assertIn("transaction_id", invalid.context["lookup"].errors)
+                self.assertNotIn("Content-Disposition", invalid.headers)
+                self.assertEqual(invalid.context["page"].paginator.count, 0)
+
+    def test_movement_line_totals_match_history_and_csv(self):
+        url = reverse("movements")
+        self.clerk.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+        for kind, quantity, price, expected in [
+            ("purchase", 3, "2.35", "7.05"),
+            ("sale", 4, "0.10", "0.40"),
+            ("purchase", 8, "0.00", "0.00"),
+        ]:
+            with self.subTest(kind=kind, price=price):
+                entry = Transaction.objects.create(
+                    product=self.product, kind=kind, quantity=quantity, unit_price=price,
+                )
+                params = {"transaction_id": entry.pk}
+                self.assertContains(self.client.get(url, params), f"<td>{expected}</td>", html=True)
+                response = self.client.get(url, {**params, "format": "csv"})
+                rows = list(csv.DictReader(StringIO(response.content.decode())))
+                self.assertEqual([row["Line total"] for row in rows], [expected])

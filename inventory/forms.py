@@ -27,3 +27,10 @@ class TransactionForm(forms.ModelForm):
                 params={"available": max(available, 0)},
             ))
         return cleaned
+
+
+class MovementLookupForm(forms.Form):
+    transaction_id = forms.IntegerField(
+        label=_("Transaction ID"), required=False, min_value=1, max_value=2**63 - 1,
+        widget=forms.TextInput(attrs={"inputmode": "numeric"}),
+    )
