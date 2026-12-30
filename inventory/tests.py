@@ -285,6 +285,28 @@ class MovementRecorderTests(TestCase):
         self.assertEqual(response.status_code, 302)
         self.assertEqual(Transaction.objects.get().recorded_by, self.admin)
 
+    def test_admin_recorder_filter_lists_contributors_and_unknown_entries(self):
+        url = reverse("admin:inventory_transaction_changelist")
+        unused = get_user_model().objects.create_user(username="unused-staff", is_staff=True)
+        for kind, recorder in [("purchase", self.clerk), ("sale", self.clerk),
+                               ("purchase", self.admin), ("sale", None)]:
+            Transaction.objects.create(product=self.product, kind=kind, quantity=1, unit_price=2,
+                                       recorded_by=recorder)
+        params = {"recorded_by__id__exact": self.clerk.pk, "kind__exact": "sale", "q": "TRACK"}
+        self.assertEqual(self.client.get(url, params).status_code, 403)
+        self.clerk.user_permissions.add(Permission.objects.get(
+            content_type__app_label="inventory", codename="view_transaction",
+        ))
+        page = self.client.get(url, params)
+        self.assertContains(page, "recorded_by__isnull=True")
+        self.assertContains(page, self.admin.username)
+        self.assertNotContains(page, unused.username)
+        self.assertEqual([(r.kind, r.recorded_by_id) for r in page.context["cl"].result_list],
+                         [("sale", self.clerk.pk)])
+        legacy = self.client.get(url, {"recorded_by__isnull": "True"})
+        self.assertContains(legacy, "Unknown")
+        self.assertEqual([r.recorded_by_id for r in legacy.context["cl"].result_list], [None])
+
     def test_history_filters_by_recorder_alongside_product_and_type(self):
         route = reverse("movements")
         self.assertEqual(self.client.get(route, {"recorder": "mine"}).status_code, 403)

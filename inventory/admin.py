@@ -23,7 +23,8 @@ class ProductAdmin(admin.ModelAdmin):
 class TransactionAdmin(admin.ModelAdmin):
     form = TransactionForm
     list_display = ("product", "kind", "quantity", "unit_price", "created_at", "recorded_by")
-    list_filter = ("kind", "created_at")
+    list_filter = ("kind", "created_at", ("recorded_by", admin.RelatedOnlyFieldListFilter))
+    empty_value_display = _("Unknown")
     search_fields = ("product__sku", "product__name")
     autocomplete_fields = ("product",)
     ordering = ("-created_at", "-pk")
