@@ -210,6 +210,30 @@ class InventoryWorkflowTests(TestCase):
         fallback = self.client.get(reverse("dashboard"), {"sort": "unknown"})
         self.assertEqual(fallback.context["rows"][0][0].sku, "A-00")
 
+    def test_count_sheets_can_isolate_negative_balances_for_recount(self):
+        self.client.force_login(self.staff)
+        zero = Product.objects.create(sku="ZERO", name="Widget")
+        negative = Product.objects.create(sku="NEG", name="Widget", opening_stock=4)
+        Transaction.objects.create(product=negative, kind="sale", quantity=5, unit_price=1)
+        route = reverse("dashboard")
+        params = {"status": "negative-stock"}
+        page = self.client.get(route, params)
+        self.assertContains(page, '<option value="negative-stock" selected>Stock &lt; 0</option>', html=True)
+        self.assertEqual(page.context["rows"], [(negative, -1)])
+        out = self.client.get(route, {"status": "out-of-stock"})
+        self.assertEqual(out.context["rows"], [(negative, -1), (zero, 0)])
+
+        export = reverse("inventory_export")
+        printed = self.client.get(export, {**params, "sheet": "print"})
+        self.assertEqual(list(printed.context["products"]), [("NEG", "Widget")])
+        for sheet in ["count", ""]:
+            with self.subTest(sheet=sheet):
+                response = self.client.get(export, {**params, "sheet": sheet})
+                rows = list(csv.DictReader(StringIO(response.content.decode())))
+                self.assertEqual([row["SKU"] for row in rows], ["NEG"])
+        Transaction.objects.create(product=negative, kind="purchase", quantity=1, unit_price=1)
+        self.assertEqual(self.client.get(route, params).context["rows"], [])
+
     def test_inventory_export_matches_filters_across_pages(self):
         Product.objects.bulk_create([
             Product(sku=f"ITEM-{index:02}", name="Widget", opening_stock=5)

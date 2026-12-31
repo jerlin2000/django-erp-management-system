@@ -18,6 +18,7 @@ STOCK_FILTERS = {
     "in-stock": {"available_stock__gt": F("reorder_point")},
     "low-stock": {"available_stock__gt": 0, "available_stock__lte": F("reorder_point")},
     "out-of-stock": {"available_stock__lte": 0},
+    "negative-stock": {"available_stock__lt": 0},
 }
 
 

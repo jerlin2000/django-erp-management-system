@@ -22,6 +22,7 @@
             <option value="in-stock"{% if stock_status == "in-stock" %} selected{% endif %}>{% translate "In Stock" %}</option>
             <option value="low-stock"{% if stock_status == "low-stock" %} selected{% endif %}>{% translate "Low Stock" %}</option>
             <option value="out-of-stock"{% if stock_status == "out-of-stock" %} selected{% endif %}>{% translate "Out of Stock" %}</option>
+            <option value="negative-stock"{% if stock_status == "negative-stock" %} selected{% endif %}>{% translate "Stock" %} &lt; 0</option>
         </select>
     </label>
     <label>{% translate "Sort by" %}
@@ -62,6 +63,8 @@
 <span class="good">{% translate "In Stock" %}</span>
 {% elif stock > 0 %}
 <span class="low">{% translate "Low Stock" %}</span>
+{% elif stock < 0 %}
+<span class="low">{% translate "Stock" %} &lt; 0</span>
 {% else %}
 {% translate "Out of Stock" %}
 {% endif %}
