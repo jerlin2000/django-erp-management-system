@@ -138,6 +138,102 @@ class InventoryWorkflowTests(TestCase):
         self.assertContains(response, "Only 2 units are available.")
         self.assertFalse(Transaction.objects.exists())
 
+    def test_physical_count_sheet_exports_blank_counts_for_all_matching_products(self):
+        Product.objects.bulk_create([
+            Product(sku=f"COUNT-{index:02}", name="Widget", opening_stock=4) for index in range(25)
+        ])
+        Product.objects.create(sku="EMPTY", name="Widget")
+        Product.objects.create(sku="OTHER", name="Cable", opening_stock=2)
+        self.product.name = "+Widget"
+        self.product.save(update_fields=["name"])
+        route = reverse("inventory_export")
+        params = {"sheet": "count", "q": "widget", "status": "low-stock", "page": 2}
+
+        outsider = get_user_model().objects.create_user(username="nonstaff")
+        self.client.force_login(outsider)
+        self.assertEqual(self.client.get(route, params).status_code, 302)
+        self.client.force_login(self.staff)
+        dashboard = self.client.get(reverse("dashboard"))
+        self.assertContains(dashboard, f'formaction="{route}" name="sheet" value="count"')
+        sheet = self.client.get(route, params)
+        self.assertEqual(sheet["Content-Disposition"], 'attachment; filename="stock-count-sheet.csv"')
+        rows = list(csv.reader(StringIO(sheet.content.decode())))
+        self.assertEqual(rows[0], ["SKU", "Product", "Counted quantity"])
+        self.assertEqual(rows[1:], [
+            ["'=ITEM", "'+Widget", ""],
+            *[[f"COUNT-{index:02}", "Widget", ""] for index in range(25)],
+        ])
+        empty = self.client.get(route, {**params, "q": "unmatched"})
+        self.assertEqual(list(csv.reader(StringIO(empty.content.decode()))), rows[:1])
+
+    def test_printable_count_sheet_includes_every_filtered_product_with_blank_counts(self):
+        route = reverse("inventory_export")
+        params = {"sheet": "print", "q": "widget", "status": "low-stock", "page": 2}
+        self.assertEqual(self.client.get(route, params).status_code, 302)
+        self.client.force_login(self.staff)
+        products = [Product(sku=f"PRINT-{i:02}", name="Widget", opening_stock=3) for i in range(26)]
+        Product.objects.bulk_create(products)
+        Product.objects.create(sku="FULL", name="Widget", opening_stock=40)
+        Product.objects.create(sku="OTHER", name="Cable", opening_stock=2)
+        self.assertContains(self.client.get(reverse("dashboard")), 'name="sheet" value="print"')
+        page = self.client.get(route, params)
+        self.assertEqual(page["Cache-Control"], "private, no-store")
+        self.assertEqual(list(page.context["products"]), [
+            (p.sku, p.name) for p in [self.product, *products]
+        ])
+        self.assertContains(page, '<tr><td>PRINT-25</td><td>Widget</td><td></td></tr>', html=True)
+        self.assertContains(self.client.get(route, {**params, "q": "unmatched"}), "No products available")
+
+    def test_product_name_sort_is_shared_by_dashboard_and_exports(self):
+        self.client.force_login(self.staff)
+        self.product.sku = "W-00"
+        self.product.save(update_fields=["sku"])
+        Product.objects.bulk_create([
+            Product(sku=f"Z-{i:02}", name="apple" if i % 2 else "Apple", opening_stock=2)
+            for i in range(25)
+        ])
+        Product.objects.create(sku="A-00", name="Banana", opening_stock=2)
+        Product.objects.create(sku="EXCLUDED", name="Apricot", opening_stock=20)
+        params = {"sort": "name", "status": "low-stock", "page": 2}
+        expected = [f"Z-{i:02}" for i in range(25)] + ["A-00", self.product.sku]
+        dashboard = self.client.get(reverse("dashboard"), params)
+        self.assertContains(dashboard, '<option value="name" selected>Product name</option>', html=True)
+        self.assertEqual([p.sku for p, stock in dashboard.context["rows"]], expected[25:])
+        export_url = reverse("inventory_export")
+        printed = self.client.get(export_url, {**params, "sheet": "print"})
+        self.assertEqual([sku for sku, name in printed.context["products"]], expected)
+        for sheet in ["count", ""]:
+            with self.subTest(sheet=sheet):
+                response = self.client.get(export_url, {**params, "sheet": sheet})
+                rows = csv.DictReader(StringIO(response.content.decode()))
+                self.assertEqual([row["SKU"] for row in rows], expected)
+        fallback = self.client.get(reverse("dashboard"), {"sort": "unknown"})
+        self.assertEqual(fallback.context["rows"][0][0].sku, "A-00")
+
+    def test_count_sheets_can_isolate_negative_balances_for_recount(self):
+        self.client.force_login(self.staff)
+        zero = Product.objects.create(sku="ZERO", name="Widget")
+        negative = Product.objects.create(sku="NEG", name="Widget", opening_stock=4)
+        Transaction.objects.create(product=negative, kind="sale", quantity=5, unit_price=1)
+        route = reverse("dashboard")
+        params = {"status": "negative-stock"}
+        page = self.client.get(route, params)
+        self.assertContains(page, '<option value="negative-stock" selected>Stock &lt; 0</option>', html=True)
+        self.assertEqual(page.context["rows"], [(negative, -1)])
+        out = self.client.get(route, {"status": "out-of-stock"})
+        self.assertEqual(out.context["rows"], [(negative, -1), (zero, 0)])
+
+        export = reverse("inventory_export")
+        printed = self.client.get(export, {**params, "sheet": "print"})
+        self.assertEqual(list(printed.context["products"]), [("NEG", "Widget")])
+        for sheet in ["count", ""]:
+            with self.subTest(sheet=sheet):
+                response = self.client.get(export, {**params, "sheet": sheet})
+                rows = list(csv.DictReader(StringIO(response.content.decode())))
+                self.assertEqual([row["SKU"] for row in rows], ["NEG"])
+        Transaction.objects.create(product=negative, kind="purchase", quantity=1, unit_price=1)
+        self.assertEqual(self.client.get(route, params).context["rows"], [])
+
     def test_inventory_export_matches_filters_across_pages(self):
         Product.objects.bulk_create([
             Product(sku=f"ITEM-{index:02}", name="Widget", opening_stock=5)

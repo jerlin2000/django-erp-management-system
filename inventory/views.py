@@ -6,6 +6,7 @@ from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
 from django.db import transaction
 from django.db.models import Case, F, IntegerField, Q, Sum, When, Window
+from django.db.models.functions import Lower
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
@@ -17,6 +18,7 @@ STOCK_FILTERS = {
     "in-stock": {"available_stock__gt": F("reorder_point")},
     "low-stock": {"available_stock__gt": 0, "available_stock__lte": F("reorder_point")},
     "out-of-stock": {"available_stock__lte": 0},
+    "negative-stock": {"available_stock__lt": 0},
 }
 
 
@@ -31,6 +33,8 @@ def inventory_selection(params):
         products = products.filter(Q(sku__icontains=query) | Q(name__icontains=query))
     if status:
         products = products.filter(**STOCK_FILTERS[status])
+    if params.get("sort") == "name":
+        products = products.order_by(Lower("name"), "sku")
     return products, query, status
 
 
@@ -92,6 +96,21 @@ def csv_text(value):
 @require_GET
 def export_inventory(request):
     products, _, _ = inventory_selection(request.GET)
+    sheet = request.GET.get("sheet")
+    if sheet == "print":
+        response = render(request, "inventory/count_sheet.html", {
+            "products": products.values_list("sku", "name"),
+        })
+        response["Cache-Control"] = "private, no-store"
+        return response
+    if sheet == "count":
+        response = csv_download("stock-count-sheet.csv")
+        writer = csv.writer(response)
+        writer.writerow(["SKU", "Product", "Counted quantity"])
+        for sku, name in products.values_list("sku", "name").iterator():
+            writer.writerow([csv_text(sku), csv_text(name), ""])
+        return response
+
     response = csv_download("inventory.csv")
     writer = csv.writer(response)
     writer.writerow(["SKU", "Product", "Opening stock", "Purchased", "Sold", "Available stock"])

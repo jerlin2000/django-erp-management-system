@@ -22,10 +22,19 @@
             <option value="in-stock"{% if stock_status == "in-stock" %} selected{% endif %}>{% translate "In Stock" %}</option>
             <option value="low-stock"{% if stock_status == "low-stock" %} selected{% endif %}>{% translate "Low Stock" %}</option>
             <option value="out-of-stock"{% if stock_status == "out-of-stock" %} selected{% endif %}>{% translate "Out of Stock" %}</option>
+            <option value="negative-stock"{% if stock_status == "negative-stock" %} selected{% endif %}>{% translate "Stock" %} &lt; 0</option>
+        </select>
+    </label>
+    <label>{% translate "Sort by" %}
+        <select name="sort">
+            <option value="sku">SKU</option>
+            <option value="name"{% if request.GET.sort == "name" %} selected{% endif %}>{% translate "Product name" %}</option>
         </select>
     </label>
     <button type="submit">{% translate "Apply" %}</button>
-    <a href="{% url 'inventory_export' %}{% querystring q=query status=stock_status page=None %}">{% translate "Download CSV" %}</a>
+    <button type="submit" formaction="{% url 'inventory_export' %}">{% translate "Download CSV" %}</button>
+    <button type="submit" formaction="{% url 'inventory_export' %}" name="sheet" value="count">{% translate "Download count sheet" %}</button>
+    <button type="submit" formaction="{% url 'inventory_export' %}" name="sheet" value="print">{% translate "Printable count sheet" %}</button>
 </form>
 <div class="table-wrap">
 <table>
@@ -54,6 +63,8 @@
 <span class="good">{% translate "In Stock" %}</span>
 {% elif stock > 0 %}
 <span class="low">{% translate "Low Stock" %}</span>
+{% elif stock < 0 %}
+<span class="low">{% translate "Stock" %} &lt; 0</span>
 {% else %}
 {% translate "Out of Stock" %}
 {% endif %}

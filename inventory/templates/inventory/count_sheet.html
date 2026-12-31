@@ -1,0 +1,33 @@
+{% extends "inventory/base.html" %}
+{% load i18n %}
+{% block title %}{% translate "Stock count sheet" %}{% endblock %}
+{% block extra_styles %}
+.count-sheet { overflow-wrap: anywhere; }
+.count-sheet th:last-child { width: 25%; }
+@media print {
+    header, .print-action { display: none; }
+    main { padding: 0; }
+    body, h2, table, th { background: white; color: black; }
+    .count-sheet thead { display: table-header-group; }
+    .count-sheet tr { break-inside: avoid; }
+    .count-sheet td, .count-sheet th { padding: 8pt; border: 1px solid #555; }
+}
+{% endblock %}
+{% block content %}
+<h2>{% translate "Stock count sheet" %}</h2>
+<p class="print-action"><button type="button" onclick="window.print()">{% translate "Print" %}</button></p>
+<table class="count-sheet">
+    <thead><tr>
+        <th scope="col">SKU</th>
+        <th scope="col">{% translate "Product" %}</th>
+        <th scope="col">{% translate "Counted quantity" %}</th>
+    </tr></thead>
+    <tbody>
+    {% for sku, name in products %}
+        <tr><td>{{ sku }}</td><td>{{ name }}</td><td></td></tr>
+    {% empty %}
+        <tr><td colspan="3">{% translate "No products available" %}</td></tr>
+    {% endfor %}
+    </tbody>
+</table>
+{% endblock %}
